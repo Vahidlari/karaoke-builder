@@ -52,7 +52,7 @@ def test_page_markup_fits_the_csp(page):
         for url in (attrs.get("src"), attrs.get("href")):
             if url is None:
                 continue
-            assert url.startswith("/static/") or url.startswith("/player"), url
+            assert url in ("/", "/songs") or url.startswith(("/static/", "/player")), url
             if url.startswith("/static/"):
                 assert (WEB / url.removeprefix("/static/")).is_file(), url
     assert any(tag == "meta" and attrs.get("charset") == "utf-8" for tag, attrs in parsed.tags)

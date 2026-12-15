@@ -186,7 +186,7 @@
     fullscreen: toggleFull,
     delayDown: () => changeDelay(-50),
     delayUp: () => changeDelay(50),
-    back: () => location.assign("/player"),
+    back: () => location.assign("/"),
   };
 
   document.addEventListener("keydown", (event) => {
