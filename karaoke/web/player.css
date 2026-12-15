@@ -1,0 +1,80 @@
+body {
+  height: 100vh;
+  overflow: hidden;
+  --sung: var(--accent);
+  --unsung: #f2f2f2;
+}
+
+body.idle { cursor: none; }
+
+#lyrics {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  padding: 0 4vw;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+#lyrics[dir="rtl"] { --fill-dir: to left; }
+#lyrics[dir="ltr"] { --fill-dir: to right; }
+
+/* Geeza Pro is installed on the Mac; SF Arabic may not be offered to the browser. */
+#lyrics:lang(fa) { font-family: "SF Arabic", "Geeza Pro", system-ui, sans-serif; }
+
+.line {
+  margin: 0.3em 0;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+.line.current { font-size: clamp(2rem, 6vw, 8rem); font-weight: 700; }
+.line.next { font-size: clamp(1.4rem, 3.8vw, 5rem); opacity: 0.45; }
+
+/* The padding keeps Persian tails and dots inside the painted box. */
+.word {
+  --p: 0;
+  padding: 0.12em 0.04em;
+  color: transparent;
+  background-image: linear-gradient(var(--fill-dir), var(--sung) calc(var(--p) * 100%),
+    var(--unsung) calc(var(--p) * 100%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: var(--bg);
+  text-align: center;
+}
+
+#done { background: transparent; justify-content: flex-end; padding-bottom: 18vh; pointer-events: none; }
+#done a { pointer-events: auto; }
+
+#go { width: 3.5em; height: 3.5em; border-radius: 50%; font-size: 2rem; }
+
+#controls {
+  position: fixed;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1em;
+  padding: 0.8em 1em;
+  background: rgba(20, 22, 30, 0.92);
+  transition: opacity 0.4s;
+}
+
+body.idle #controls { opacity: 0; pointer-events: none; }
+
+#progress { flex: 1; min-width: 8em; height: 0.7em; background: #333844; cursor: pointer; }
+#progress-done { width: var(--done, 0%); height: 100%; background: var(--accent); }

@@ -1,5 +1,5 @@
-**Latest implemented step:** S1
-**Latest completed wave:** W1
+**Latest implemented step:** S2
+**Latest completed wave:** W2
 
 # Implementation plan — Karaoke Builder
 
