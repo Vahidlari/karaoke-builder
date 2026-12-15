@@ -72,3 +72,8 @@ the actual lyrics but works in general".
 No per-item results were given (browser, right to left, letter joining, clipping, slider, delay, Space after
 Pause, Wi-Fi off, closing the server), so none is claimed. The step is accepted on that reply. The text
 mismatch is in the song's lyrics input; the player shows the words stored in `project.json`.
+
+## Follow-up on the user's request, 2026-12-15
+
+"+" / "-" replace "[" / "]" for the lyrics delay ("=" and "_" work too). "?" or "H", and a button, open a
+keyboard help panel; Escape closes it. Capital "F" now also toggles full screen.

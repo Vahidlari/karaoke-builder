@@ -38,7 +38,7 @@
   }
 
   function showDelay() {
-    $("delay").textContent = "Lyrics delay " + delay + " ms";
+    $("delay").textContent = "Lyrics delay " + delay + " ms (− / +)";
   }
 
   function showMode() {
@@ -103,6 +103,7 @@
   async function start() {
     if (!mixer || started) return;
     started = true;
+    $("help").hidden = true;
     const resumed = ctx.resume();
     requestFull(); // must happen while the click or key press still counts
     await resumed;
@@ -171,7 +172,13 @@
     core.syncVoice(slider, mixer);
   }
 
+  function toggleHelp() {
+    $("help").hidden = !$("help").hidden;
+    activity = performance.now();
+  }
+
   const ACTIONS = {
+    help: toggleHelp,
     voiceUp: () => stepVoice(1),
     voiceDown: () => stepVoice(-1),
     togglePlay,
@@ -186,7 +193,11 @@
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     activity = performance.now();
     const action = core.keyAction(event.key);
-    if (action === "back") return ACTIONS.back();
+    if (action === "help") {
+      event.preventDefault();
+      return toggleHelp();
+    }
+    if (action === "back") return $("help").hidden ? ACTIONS.back() : toggleHelp();
     if (!mixer) return;
     if (!started) {
       // A focused button or link handles Enter itself.
@@ -208,6 +219,10 @@
     document.addEventListener(type, () => { activity = performance.now(); });
   }
 
+  for (const button of document.querySelectorAll(".help-button")) {
+    button.addEventListener("click", toggleHelp);
+  }
+  $("help-close").addEventListener("click", toggleHelp);
   $("go").addEventListener("click", start);
   $("play").addEventListener("click", togglePlay);
   $("mode").addEventListener("click", toggleMode);

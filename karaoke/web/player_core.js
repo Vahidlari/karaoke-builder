@@ -5,7 +5,8 @@
   const KEYS = new Map([
     ["ArrowUp", "voiceUp"], ["ArrowRight", "voiceUp"], ["ArrowDown", "voiceDown"],
     ["ArrowLeft", "voiceDown"], [" ", "togglePlay"], ["l", "toggleMode"], ["L", "toggleMode"],
-    ["f", "fullscreen"], ["[", "delayDown"], ["]", "delayUp"], ["Escape", "back"],
+    ["f", "fullscreen"], ["F", "fullscreen"], ["-", "delayDown"], ["_", "delayDown"], ["+", "delayUp"],
+    ["=", "delayUp"], ["?", "help"], ["h", "help"], ["H", "help"], ["Escape", "back"],
   ]);
 
   const clamp = (v, low, high) => Math.min(high, Math.max(low, v));

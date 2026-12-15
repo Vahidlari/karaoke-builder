@@ -98,9 +98,10 @@ test("voice is limited", () => eq([-0.5, 0.3, 1.7].map(K().clampVoice), [0, 0.3,
 test("voice steps by a tenth", () => eq(K().stepVoice(0.2, 1), 0.3));
 test("voice steps stop at the ends", () => eq([K().stepVoice(0, -1), K().stepVoice(1, 1)], [0, 1]));
 test("keys", () => {
-  const keys = ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", " ", "l", "L", "f", "[", "]", "Escape", "x", "constructor"];
+  const keys = ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", " ", "l", "L", "f", "F", "-", "_", "+", "=", "?", "h", "H", "Escape", "[", "constructor"];
   eq(keys.map(K().keyAction), ["voiceUp", "voiceUp", "voiceDown", "voiceDown", "togglePlay", "toggleMode",
-    "toggleMode", "fullscreen", "delayDown", "delayUp", "back", null, null]);
+    "toggleMode", "fullscreen", "fullscreen", "delayDown", "delayDown", "delayUp", "delayUp", "help", "help", "help",
+    "back", null, null]);
 });
 test("lyrics delay", () => near(K().lyricsTime(10, 150), 9.85));
 test("clock", () => eq([K().formatClock(75.4), K().formatClock(0), K().formatClock(600)], ["1:15", "0:00", "10:00"]));

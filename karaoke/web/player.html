@@ -20,6 +20,7 @@
     <h1 id="title" dir="auto"></h1>
     <p id="status">Loading…</p>
     <button id="go" type="button" aria-label="Play" disabled>▶</button>
+    <p><button class="help-button" type="button">Keyboard help (?)</button></p>
     <p><a href="/player">Songs</a></p>
   </div>
 
@@ -35,9 +36,25 @@
     <div id="progress"><div id="progress-done"></div></div>
     <span id="clock">0:00 / 0:00</span>
     <button id="mode" type="button" title="Key L"></button>
-    <span id="delay" title="Keys [ and ]"></span>
+    <span id="delay" title="Keys − and +"></span>
     <button id="full" type="button" title="Key F">Full screen</button>
+    <button class="help-button" type="button" title="Key ?">Keys (?)</button>
     <a href="/player">Songs</a>
+  </div>
+
+  <div id="help" class="overlay" hidden>
+    <h2>Keyboard</h2>
+    <dl>
+      <dt>Space</dt><dd>Play or pause</dd>
+      <dt>↑ → / ↓ ←</dt><dd>Singer's voice louder / quieter</dd>
+      <dt>L</dt><dd>Word by word or line by line</dd>
+      <dt>+</dt><dd>Lyrics later (they run ahead of the sound)</dd>
+      <dt>−</dt><dd>Lyrics earlier (they lag behind the sound)</dd>
+      <dt>F</dt><dd>Full screen</dd>
+      <dt>? or H</dt><dd>Show or hide this help</dd>
+      <dt>Esc</dt><dd>Close this help, or back to the songs</dd>
+    </dl>
+    <button id="help-close" type="button">Close</button>
   </div>
 </body>
 </html>

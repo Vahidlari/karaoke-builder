@@ -78,3 +78,8 @@ body.idle #controls { opacity: 0; pointer-events: none; }
 
 #progress { flex: 1; min-width: 8em; height: 0.7em; background: #333844; cursor: pointer; }
 #progress-done { width: var(--done, 0%); height: 100%; background: var(--accent); }
+
+#help { z-index: 1; }
+#help dl { display: grid; grid-template-columns: auto auto; gap: 0.6em 1.5em; text-align: left; }
+#help dt { color: var(--accent); font-weight: 700; }
+#help dd { margin: 0; }
