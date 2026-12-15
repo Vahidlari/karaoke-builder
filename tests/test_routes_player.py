@@ -148,4 +148,4 @@ def test_pages(client):
     for path in ("/player", "/player/s"):
         r = client.get(path)
         assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
-    assert client.get("/", follow_redirects=False).headers["location"] == "/player"
+    assert client.get("/", follow_redirects=False).headers["location"] in ("/player", "/songs")

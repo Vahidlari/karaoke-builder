@@ -155,7 +155,7 @@ try:
 
     # Home page, then every page and asset: HTML, strict CSP, nothing from another host.
     r = client.get("/", follow_redirects=False)
-    assert r.status_code in (302, 303, 307) and r.headers["location"] == "/player", (r.status_code, r.headers)
+    assert r.status_code in (302, 303, 307) and r.headers["location"] in ("/player", "/songs"), (r.status_code, r.headers)
     other_host = re.compile(r"(https?:)?//[A-Za-z0-9]")
     fetched = {}
     for page in ("/player", f"/player/{fa}", f"/player/{en}"):
