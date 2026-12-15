@@ -1,5 +1,5 @@
-**Latest implemented step:** (none)
-**Latest completed wave:** (none)
+**Latest implemented step:** S1
+**Latest completed wave:** W1
 
 # Implementation plan — Karaoke Builder
 
@@ -30,8 +30,9 @@ Measured 2026-12-15: Apple M1, 8 GB RAM, 9.4 GB free disk. `ffmpeg`, `uv`, `node
 Read from its `pyproject.toml` (github.com/googlecolab/google-colab-cli). macOS and Linux only.
 Commands documented: `colab new -s N --gpu T4`, `upload`, `exec -f`, `download`, `stop`.
 
-### T3 — Colab sign-in and free GPU: unverified
-Default auth is OAuth and reads `~/.colab-cli-oauth-config.json`; how to obtain that file is unknown.
+### T3 — Colab sign-in: read from source; free GPU: unverified
+Updated 2026-12-15 from the `google-colab-cli` v0.8.1 source, not yet run. Without
+`~/.colab-cli-oauth-config.json` the CLI uses a bundled OAuth config; sign-in is a code pasted into the terminal.
 No source states that a free account gets a T4 through the CLI.
 
 ### T4 — torchaudio alignment API: unverified

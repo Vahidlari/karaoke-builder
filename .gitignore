@@ -9,6 +9,10 @@
 *.mov
 *.ass
 songs/
+jobs/
+*.opus
+*.webm
+*.zip
 spikes/**/out/
 # environment
 .venv/
