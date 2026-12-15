@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Karaoke: lyrics</title>
+  <link rel="stylesheet" href="/static/common.css">
+  <link rel="stylesheet" href="/static/songs.css">
+  <script src="/static/common.js" defer></script>
+  <script src="/static/songs_core.js" defer></script>
+  <script src="/static/songs_lyrics.js" defer></script>
+</head>
+<body>
+  <main>
+    <p><a id="back" href="/songs">Back to songs</a></p>
+    <h1>Lyrics</h1>
+    <ul id="warnings" class="small" hidden></ul>
+    <p id="state" role="status">Loading…</p>
+    <p class="row">
+      <label>Title <input id="title" type="text" dir="auto" autocomplete="off"></label>
+      <label>Artist <input id="artist" type="text" dir="auto" autocomplete="off"></label>
+      <label>Language
+        <select id="language">
+          <option value="fa">Persian</option>
+          <option value="de">German</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+    </p>
+    <p class="row">
+      <button id="find" type="button">Find lyrics</button>
+      <a id="search" class="button" target="_blank" rel="noopener noreferrer">Search the web</a>
+      <button id="draft" type="button">Make a draft from the singing</button>
+      <button id="use-draft" type="button" hidden>Use the draft</button>
+    </p>
+    <p id="draft-note" class="small" hidden>The draft makes mistakes: check every line.</p>
+    <p id="lookup" role="status"></p>
+    <ul id="matches"></ul>
+    <label for="lyrics">One sung line per line (<span id="count">0</span> lines)</label>
+    <textarea id="lyrics" dir="auto" spellcheck="false" rows="18"></textarea>
+    <p id="error" class="error" role="alert" hidden></p>
+    <p><button id="confirm" type="button">Looks right – make karaoke</button></p>
+    <dl id="keys"></dl>
+  </main>
+</body>
+</html>

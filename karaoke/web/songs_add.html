@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Karaoke: add a song</title>
+  <link rel="stylesheet" href="/static/common.css">
+  <link rel="stylesheet" href="/static/songs.css">
+  <script src="/static/common.js" defer></script>
+  <script src="/static/songs_core.js" defer></script>
+  <script src="/static/songs_add.js" defer></script>
+</head>
+<body>
+  <main id="drop">
+    <p><a href="/songs">Back to songs</a></p>
+    <h1>Add a song</h1>
+    <form id="link-form" novalidate>
+      <label for="link">YouTube or YouTube Music link</label>
+      <p class="row">
+        <input id="link" type="url" autocomplete="off" autofocus>
+        <button id="add" type="submit">Add</button>
+      </p>
+    </form>
+    <p>Or drop an audio file anywhere on this page, or choose one.</p>
+    <p><input id="file" type="file" accept="audio/*,video/*"></p>
+    <p id="status" role="status"></p>
+    <p id="error" class="error" role="alert" hidden></p>
+    <dl id="keys"></dl>
+  </main>
+</body>
+</html>
