@@ -3,7 +3,8 @@ name: derive-plan
 description: Derive docs/plan/implementation-plan.md from the approved UX spec, architecture and spike results.
 disable-model-invocation: true
 ---
-Entry gate, on disk: UX spec and architecture both Approved; `docs/spikes/go-no-go.md` exists.
+Entry gate, on disk: UX spec and architecture both Approved. No spikes exist, so mark unproven facts
+`unverified` and put the riskiest ones (free Colab GPU, Persian word timing) in S1.
 
 Write `docs/plan/implementation-plan.md` for agents that will not see this conversation.
 - Line 1: `**Latest implemented step:** (none)`; line 2: `**Latest completed wave:** (none)`.

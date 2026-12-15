@@ -160,3 +160,11 @@ tests/    synthetic audio and text fixtures (no copyrighted songs)
 
 ## First action after approval
 P0, then start the design conversation in the same session.
+
+## Amendments from the design conversation
+- **No S0 feasibility spikes** (user decision): the user tests by hand. S1 must exercise the free Colab GPU and
+  Persian word timing first. Where this plan cites S0 or spike results, treat those facts as unverified.
+- No MP4/ASS rendering (UX11). The browser player renders lyrics, so S0 tests browser RTL word highlighting
+  instead of ffmpeg + libass, and S1 ends with a song playing in the app.
+- Input adds YouTube links (yt-dlp) and lyrics lookup (LRCLIB).
+- Phones following the lyrics is a new last step, first to be cut.

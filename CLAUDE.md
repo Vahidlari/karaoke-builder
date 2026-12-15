@@ -13,7 +13,7 @@ Songs must be ready for 2026-12-24. Feature freeze 2026-12-21.
 - Never invent a measurement or result. Missing input or unreachable service: report `BLOCKED:`.
 
 ## How work is done
-- Order: `/design-session`, spikes (S0), `/arch-session`, `/derive-plan`, then `/build-step <ids>`.
+- No separate spikes; the user tests by hand. Order: `/design-session`, `/arch-session`, `/derive-plan`, then `/build-step <ids>`.
 - The user approves every step plan before implementation.
 - Local commits on a step branch are allowed. Never push unless asked.
 - Disk state wins over progress lines.
