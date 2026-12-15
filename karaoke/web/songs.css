@@ -1,0 +1,38 @@
+.error { color: #ff8a80; }
+.small { font-size: 0.85em; color: var(--dim); }
+.row { display: flex; flex-wrap: wrap; gap: 0.6em; align-items: center; }
+td.actions { white-space: nowrap; }
+td.actions > * { margin-right: 0.4em; }
+td.detail { color: var(--dim); }
+tr[aria-selected="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+input, select, textarea {
+  padding: 0.5em;
+  border: 1px solid #3a3f4b;
+  border-radius: 0.4em;
+  background: #1c1f27;
+  color: var(--fg);
+  font: inherit;
+}
+
+#link { flex: 1; min-width: 20em; }
+
+textarea { box-sizing: border-box; width: 100%; line-height: 1.6; }
+
+textarea:lang(fa), #lyrics:lang(fa) {
+  font-family: "SF Arabic", "Geeza Pro", system-ui, sans-serif;
+}
+
+#drop { min-height: 90vh; }
+#drop.active { outline: 3px dashed var(--accent); outline-offset: -6px; }
+
+#keys {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3em 1em;
+  margin-top: 2em;
+  font-size: 0.85em;
+  color: var(--dim);
+}
+#keys dt { color: var(--fg); }
+#keys dd { margin: 0; }

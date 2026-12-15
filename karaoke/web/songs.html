@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Karaoke: songs</title>
+  <link rel="stylesheet" href="/static/common.css">
+  <link rel="stylesheet" href="/static/songs.css">
+  <script src="/static/common.js" defer></script>
+  <script src="/static/songs_core.js" defer></script>
+  <script src="/static/songs.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Songs</h1>
+    <p><a id="add" class="button" href="/songs/add">Add song</a></p>
+    <p id="cloud">
+      <span id="cloud-text">Cloud: …</span>
+      <button id="warm" type="button">Warm up</button>
+      <button id="stop" type="button">Stop now</button>
+    </p>
+    <p id="error" class="error" role="alert" hidden></p>
+    <p id="message">Loading…</p>
+    <table id="songs" hidden>
+      <thead><tr><th>Title</th><th>Artist</th><th>State</th><th></th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <dl id="keys"></dl>
+  </main>
+</body>
+</html>
