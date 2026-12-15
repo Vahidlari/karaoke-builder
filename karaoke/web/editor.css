@@ -1,0 +1,129 @@
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em 1.2em;
+  padding: 0.6em 1em;
+}
+
+h1 { margin: 0; font-size: 1.2rem; }
+
+#tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+nav { display: flex; gap: 1em; margin-left: auto; }
+
+#slow[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+
+#message { margin: 0; padding: 0.3em 1em; min-height: 1.4em; }
+
+#tapping {
+  margin: 0;
+  padding: 0.6em 1em;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+/* A timeline: time runs left to right for every language. */
+#strip {
+  position: relative;
+  flex: none;
+  height: 11em;
+  overflow: hidden;
+  border-block: 1px solid #3a3f4b;
+  direction: ltr;
+  touch-action: none;
+}
+
+#wave { position: absolute; inset: 0; width: 100%; height: 100%; }
+#blocks { position: absolute; inset: auto 0 0.5em 0; height: 3em; pointer-events: none; }
+
+.block {
+  --x: 0%;
+  --w: 0%;
+  position: absolute;
+  left: var(--x);
+  width: var(--w);
+  min-width: 6px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 1px solid #6b7180;
+  border-radius: 0.3em;
+  background: rgba(40, 45, 58, 0.85);
+  line-height: 2.8em;
+  text-align: center;
+  cursor: grab;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.block.selected { border: 2px solid var(--accent); }
+.block.active { background: var(--accent); color: var(--bg); }
+.block.next-tap { border: 2px dashed var(--accent); }
+
+#playhead {
+  --x: 0%;
+  position: absolute;
+  inset: 0 auto 0 var(--x);
+  width: 2px;
+  background: #ff6b6b;
+  pointer-events: none;
+}
+
+#lines { flex: 1; overflow-y: auto; margin: 0; padding: 0.5em 1em; list-style: none; }
+
+#lines li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4em 1em;
+  padding: 0.5em;
+  border-bottom: 1px solid #262a33;
+  cursor: pointer;
+}
+
+#lines li.selected { background: #1c2030; outline: 1px solid var(--accent); }
+
+.time { color: var(--dim); font-variant-numeric: tabular-nums; direction: ltr; }
+.words { flex: 1; min-width: 14em; font-size: 1.4rem; line-height: 1.8; }
+.words span { padding: 0.1em 0.05em; border-radius: 0.2em; }
+.words span.selected { text-decoration: underline; }
+.words span.active { background: var(--accent); color: var(--bg); }
+.words span.next-tap { outline: 2px dashed var(--accent); }
+.problem { color: #ff6b6b; }
+.state.wrong { border-color: var(--accent); color: var(--accent); }
+
+/* Geeza Pro is installed on the Mac; SF Arabic may not be offered to the browser. */
+:lang(fa) { font-family: "SF Arabic", "Geeza Pro", system-ui, sans-serif; }
+
+#keys {
+  flex: none;
+  padding: 0.5em 1em;
+  border-top: 1px solid #3a3f4b;
+  color: var(--dim);
+  text-align: center;
+}
+
+#help {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  padding: 1em;
+  background: var(--bg);
+}
+
+#help dl { display: grid; grid-template-columns: auto auto; gap: 0.4em 1.5em; }
+#help dt { color: var(--accent); font-weight: 700; }
+#help dd { margin: 0; }

@@ -1,0 +1,220 @@
+"""Timing editor: song list, song data, audio and saving. Only this Mac may use these routes."""
+
+import hashlib
+import json
+import mimetypes
+import re
+from urllib.parse import urlsplit
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse
+
+from karaoke import library
+from karaoke.server.app import LOCAL_HOSTS, WEB_DIR
+
+router = APIRouter()
+
+SONG_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
+STATUS_REASONS = {
+    "needs_lyrics": "Needs lyrics first.",
+    "queued": "Waiting to be processed.",
+    "processing": "Being processed. Try again when it is ready.",
+}
+WORDS_DIFFER = "The words differ from the song. Reload the page."
+CHANGED = "The song changed since this page was loaded. Reload the page."
+
+
+def _folder(song_id):
+    """The song's folder, or 404."""
+    if SONG_ID.fullmatch(song_id):
+        folder = library.songs_dir() / song_id
+        inside = folder.resolve().parent == library.songs_dir().resolve()
+        if inside and (folder / "project.json").is_file():
+            return folder
+    raise HTTPException(404, "no such song")
+
+
+def _source(folder):
+    return next((path for path in sorted(folder.glob("source.*")) if path.is_file()), None)
+
+
+def _load(folder):
+    """(summary, project); project is None when project.json cannot be read."""
+    summary = {"id": folder.name, "title": folder.name, "artist": "", "language": "", "status": None,
+               "reviewed": False, "editable": False, "reason": "Cannot be read.", "flagged": 0,
+               "label": "Cannot be read."}
+    try:
+        project = library.read(folder / "project.json")
+    except library.ProjectError:
+        return summary, None
+    status, reviewed = project["status"], project["reviewed"]
+    if status in STATUS_REASONS:
+        reason = STATUS_REASONS[status]
+    elif not any(line["words"] for line in project["lines"]):
+        reason = "No words to time."
+    elif not ((folder / "vocals.flac").is_file() or _source(folder)):
+        reason = "Audio missing."
+    else:
+        reason = None
+    if reason:
+        label = reason
+    elif status == "failed":
+        label = "Processing failed: time it by hand"
+    else:
+        label = "Fixed" if reviewed else "Not fixed yet"
+    summary.update(
+        title=project["title"], artist=project["artist"], language=project["language"], status=status,
+        reviewed=reviewed, editable=reason is None, reason=reason, label=label,
+        flagged=sum(line["flagged"] for line in project["lines"]),
+    )
+    return summary, project
+
+
+def _version(folder):
+    try:
+        return hashlib.sha256((folder / "project.json").read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
+def _is_time(value):
+    # The range check also refuses NaN, infinity and integers too large for a float.
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and -1e9 < value < 1e9
+
+
+def timing_problems(lines) -> list[str]:
+    """What is wrong with the times of the words, in song order; an empty list means they can be saved."""
+    problems = []
+    previous_end = 0
+    for i, line in enumerate(lines):
+        for j, word in enumerate(line["words"]):
+            at = f"Line {i + 1}, word {j + 1}"
+            start, end = word.get("start"), word.get("end")
+            if not (_is_time(start) and _is_time(end)):
+                problems.append(f"{at}: a time is not a number.")
+                continue
+            if start < 0:
+                problems.append(f"{at}: starts before the song does.")
+            elif end <= 0:
+                problems.append(f"{at}: not timed yet.")
+            elif start > end:
+                problems.append(f"{at}: starts after it ends.")
+            elif start < previous_end:
+                problems.append(f"{at}: starts before the word before it ends.")
+            previous_end = end
+    return problems
+
+
+def _local_origin(value):
+    try:
+        parts = urlsplit(value)
+        return parts.scheme == "http" and parts.hostname in LOCAL_HOSTS
+    except ValueError:
+        return False
+
+
+@router.get("/editor")
+def list_page():
+    return FileResponse(WEB_DIR / "editor_list.html")
+
+
+@router.get("/editor/{song_id}")
+def editor_page(song_id: str):
+    _folder(song_id)
+    return FileResponse(WEB_DIR / "editor.html")
+
+
+@router.get("/api/editor/songs")
+def songs():
+    root = library.songs_dir()
+    folders = root.iterdir() if root.is_dir() else []
+    found = [_load(f)[0] for f in folders if SONG_ID.fullmatch(f.name) and (f / "project.json").is_file()]
+    return {"songs": sorted(found, key=lambda s: (s["title"].casefold(), s["id"]))}
+
+
+@router.get("/api/editor/songs/{song_id}")
+def song(song_id: str):
+    folder = _folder(song_id)
+    version = _version(folder)
+    summary, project = _load(folder)
+    base = f"/api/editor/songs/{song_id}/audio"
+    if (folder / "vocals.flac").is_file():
+        audio = {"kind": "voice", "url": f"{base}/vocals"}
+    elif _source(folder):
+        audio = {"kind": "original", "url": f"{base}/source"}
+    else:
+        audio = None
+    lines = [
+        {"text": line["text"], "flagged": line["flagged"], "start": line["start"], "end": line["end"],
+         "words": [{"text": w["text"], "start": w["start"], "end": w["end"]} for w in line["words"]]}
+        for line in (project["lines"] if project else [])
+    ]
+    direction = "rtl" if summary["language"] == "fa" else "ltr"
+    return summary | {"dir": direction, "version": version, "audio": audio, "lines": lines}
+
+
+@router.get("/api/editor/songs/{song_id}/audio/{stem}")
+def audio(song_id: str, stem: str):
+    folder = _folder(song_id)
+    if stem == "vocals":
+        path, media_type = folder / "vocals.flac", "audio/flac"
+    elif stem == "source" and (path := _source(folder)):
+        media_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    else:
+        raise HTTPException(404, "no such audio")
+    if not path.is_file():
+        raise HTTPException(404, "no such audio")
+    return FileResponse(path, media_type=media_type)
+
+
+def _matches(line, sent):
+    """True if `sent` has the same words as the project's line and a true or false flag."""
+    if not (isinstance(sent, dict) and isinstance(sent.get("words"), list)):
+        return False
+    if not isinstance(sent.get("flagged"), bool) or len(sent["words"]) != len(line["words"]):
+        return False
+    return all(isinstance(new, dict) and new.get("text") == old["text"]
+               for old, new in zip(line["words"], sent["words"], strict=True))
+
+
+@router.put("/api/editor/songs/{song_id}")
+async def save(song_id: str, request: Request):
+    # Another web site cannot save: its PUT needs a preflight, which this server never grants.
+    origin = request.headers.get("origin")
+    if origin is not None and not _local_origin(origin):
+        raise HTTPException(403, "Saving is only possible from the editor on this Mac.")
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        raise HTTPException(415, "Send the times as JSON.")
+    folder = _folder(song_id)
+    try:
+        sent = json.loads(await request.body())
+    except (ValueError, RecursionError):
+        sent = None
+    if not (isinstance(sent, dict) and isinstance(sent.get("version"), str)
+            and isinstance(sent.get("lines"), list)):
+        raise HTTPException(422, "The saved data is not complete.")
+    # No await from here on, so two saves cannot interleave.
+    path = folder / "project.json"
+    summary, project = _load(folder)
+    if project is None or not summary["editable"]:
+        raise HTTPException(409, summary["reason"])
+    if sent["version"] != _version(folder):
+        raise HTTPException(409, CHANGED)
+    lines = sent["lines"]
+    if len(lines) != len(project["lines"]) or not all(map(_matches, project["lines"], lines)):
+        raise HTTPException(422, WORDS_DIFFER)
+    if problems := timing_problems(lines):
+        count = len(problems)
+        raise HTTPException(422, f"{problems[0]} ({count} timing problem{'s' if count > 1 else ''})")
+    automatic = folder / "project.auto.json"
+    if not automatic.exists():
+        automatic.write_bytes(path.read_bytes())
+    timed = [
+        {"flagged": new["flagged"],
+         "words": [{"text": w["text"], "start": w["start"], "end": w["end"], "score": kept["score"]}
+                   for w, kept in zip(new["words"], old["words"], strict=True)]}
+        for old, new in zip(project["lines"], lines, strict=True)
+    ]
+    saved = library.update_timings(project, timed, force=True) | {"reviewed": True, "status": "ready"}
+    library.write(path, saved)
+    return {"version": _version(folder), "status": "ready", "reviewed": True}

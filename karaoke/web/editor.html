@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Karaoke: fix timing</title>
+  <link rel="stylesheet" href="/static/common.css">
+  <link rel="stylesheet" href="/static/editor.css">
+  <script src="/static/common.js" defer></script>
+  <script src="/static/editor_core.js" defer></script>
+  <script src="/static/editor.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1 id="title" dir="auto">Fix timing</h1>
+    <div id="tools" hidden>
+      <button id="play" type="button" aria-label="Play">▶</button>
+      <button id="slow" type="button" aria-pressed="false" title="Key S">0.75×</button>
+      <label><input id="snap" type="checkbox" checked autocomplete="off"> Snap taps to the voice</label>
+      <button id="tap-all" type="button">Tap the whole song</button>
+      <button id="shift-down" type="button" title="Key &lt;">All −100 ms</button>
+      <button id="shift-up" type="button" title="Key &gt;">All +100 ms</button>
+      <button id="undo" type="button" title="Key U">Undo</button>
+      <button id="save" type="button" title="Cmd or Ctrl with S">Save</button>
+      <button class="help-button" type="button" title="Key ?">Keys (?)</button>
+    </div>
+    <nav>
+      <a id="play-song" href="/player" hidden>Play song</a>
+      <a href="/editor">Fix timing list</a>
+      <a href="/">Songs</a>
+    </nav>
+  </header>
+
+  <p id="message" aria-live="polite">Loading…</p>
+  <p id="tapping" hidden></p>
+
+  <div id="strip" hidden>
+    <canvas id="wave"></canvas>
+    <div id="blocks"></div>
+    <div id="playhead"></div>
+  </div>
+
+  <ol id="lines"></ol>
+
+  <footer id="keys"></footer>
+
+  <audio id="audio" preload="auto"></audio>
+
+  <div id="help" hidden>
+    <h2>Keyboard</h2>
+    <dl id="help-list"></dl>
+    <p>Drag a word to move it; drag its left or right edge to change its start or end.</p>
+    <p>Click the waveform to move the play position. Click a line to select it.</p>
+    <button id="help-close" type="button">Close</button>
+  </div>
+</body>
+</html>
