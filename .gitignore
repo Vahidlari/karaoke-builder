@@ -1,0 +1,27 @@
+# media and lyrics
+*.mp3
+*.m4a
+*.flac
+*.wav
+*.ogg
+*.mp4
+*.mkv
+*.mov
+*.ass
+songs/
+spikes/**/out/
+# environment
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+# secrets
+.env
+*client_secret*.json
+*oauth-config*.json
+# local agent state
+plans/ACTIVE
+plans/.gate-count
+.claude/settings.local.json
+.claude/worktrees/
