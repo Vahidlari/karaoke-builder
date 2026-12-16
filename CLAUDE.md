@@ -15,5 +15,5 @@ Songs must be ready for 2026-12-24. Feature freeze 2026-12-21.
 ## How work is done
 - No separate spikes; the user tests by hand. Order: `/design-session`, `/arch-session`, `/derive-plan`, then `/build-step <ids>`.
 - The user approves every step plan before implementation.
-- Local commits on a step branch are allowed. Never push unless asked.
+- Work and commit directly on `main`; do not create branches. Never push unless asked.
 - Disk state wins over progress lines.
