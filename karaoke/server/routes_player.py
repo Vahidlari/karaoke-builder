@@ -91,6 +91,7 @@ def song(song_id: str):
     lines = [
         {"start": line["start"], "end": line["end"], "flagged": line["flagged"],
          "words": [{"text": w["text"], "start": w["start"], "end": w["end"]} for w in line["words"]]}
+        | ({"countdown": line["countdown"]} if "countdown" in line else {})
         for line in (project["lines"] if project else [])
     ]
     return summary | {

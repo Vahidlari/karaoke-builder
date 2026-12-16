@@ -62,7 +62,8 @@ def make_song(song_id, *, title=None, status="ready", reviewed=False, language="
 
 def body(client, song_id):
     detail = client.get(f"/api/editor/songs/{song_id}").json()
-    lines = [{"flagged": line["flagged"], "words": line["words"]} for line in detail["lines"]]
+    sent = ("flagged", "words", "countdown")
+    lines = [{key: line[key] for key in sent if key in line} for line in detail["lines"]]
     return {"version": detail["version"], "lines": lines}
 
 
@@ -255,6 +256,20 @@ def test_save_changed_words_and_lines(client):
     del payload["lines"][0]
     assert put(client, "a", payload).status_code == 200
     assert [line["text"] for line in library.read(path)["lines"]] == ["three", "added"]
+
+
+def test_countdown_choice_is_saved_and_sent_to_the_player(client):
+    folder = make_song("a")
+    assert all("countdown" not in line for line in client.get("/api/player/songs/a").json()["lines"])
+    payload = body(client, "a")
+    payload["lines"][1]["countdown"] = True
+    assert put(client, "a", payload).status_code == 200
+    assert [line.get("countdown") for line in library.read(folder / "project.json")["lines"]] == [None, True]
+    assert client.get("/api/player/songs/a").json()["lines"][1]["countdown"] is True
+    assert client.get("/api/editor/songs/a").json()["lines"][1]["countdown"] is True
+    payload = body(client, "a")
+    payload["lines"][1]["countdown"] = "yes"
+    assert put(client, "a", payload).status_code == 422
 
 
 def test_saved_words_are_normalized(client):

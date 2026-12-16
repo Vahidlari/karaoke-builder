@@ -24,6 +24,28 @@ body.idle { cursor: none; }
 /* Geeza Pro is installed on the Mac; SF Arabic may not be offered to the browser. */
 #lyrics:lang(fa) { font-family: "SF Arabic", "Geeza Pro", system-ui, sans-serif; }
 
+/* Always takes its space, so the lyrics do not jump when it shows. */
+#countdown {
+  --left: 0;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: clamp(5rem, 18vh, 12rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  visibility: hidden;
+  background: radial-gradient(closest-side, var(--bg) 76%, transparent 78%),
+    conic-gradient(var(--accent) calc(var(--left) * 1turn), #333844 0);
+}
+#countdown.on { visibility: visible; }
+#countdown span {
+  font: 700 clamp(2.5rem, 10vh, 7rem) / 1 system-ui, sans-serif;
+  color: var(--accent);
+  animation: pulse 0.5s ease-out;
+}
+@keyframes pulse { from { transform: scale(1.5); opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { #countdown span { animation: none; } }
+
 .line {
   margin: 0.3em 0;
   line-height: 1.6;

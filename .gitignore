@@ -9,6 +9,8 @@
 *.mov
 *.ass
 songs/
+songs copy*/
+goftibia.txt
 jobs/
 *.opus
 *.webm

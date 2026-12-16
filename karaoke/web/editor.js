@@ -24,6 +24,8 @@
   let rangeEnd = null; // the other end of a Shift-clicked range of lines
   let clipboard = null; // copied lines
   let form = null; // what the text field is for
+  let free = false; // scrolled by hand: the view stops following playback
+  let pan = null; // the waveform being dragged
   let rows = [];
   let marked = [];
   const history = E.createHistory();
@@ -46,6 +48,7 @@
     rangeEnd = null;
     select(li, 0);
     stopAt = null;
+    free = false;
     frameLine();
     const first = lines[sel.line].words[0];
     if (seek && first) audio.currentTime = first.start;
@@ -104,6 +107,8 @@
         el("span", { class: "words", lang: song.language }, words.flatMap((span, i) => (i ? [" ", span] : [span]))),
         state,
         el("span", { class: "problem" }, [problem ? problem.text : ""]),
+        el("span", { class: "count", title: "Countdown before this line" },
+           [E.hasCountdown(current, li) ? "3·2·1" : ""]),
         again,
       ]);
       item.classList.toggle("selected", li === sel.line);
@@ -119,6 +124,8 @@
       return { item, words };
     });
     list.replaceChildren(...rows.map((row) => row.item));
+    const set = current[sel.line].countdown;
+    $("line-countdown").textContent = "Countdown: " + (set === undefined ? "auto" : set ? "on" : "off");
     rows[sel.line].item.scrollIntoView({ block: "nearest" });
     renderStrip();
   }
@@ -197,7 +204,7 @@
         stopAt = null;
       }
       const next = E.follow(view, t);
-      if (next !== view && !grab) {
+      if (next !== view && !grab && !free) {
         view = next;
         renderStrip();
       }
@@ -219,6 +226,7 @@
 
   function togglePlay() {
     stopAt = null;
+    free = false;
     if (audio.paused) play();
     else audio.pause();
   }
@@ -228,6 +236,7 @@
     if (!words.length) return;
     audio.currentTime = words[0].start;
     stopAt = words[words.length - 1].end + 0.5;
+    free = false;
     frameLine();
     renderStrip();
     play();
@@ -247,6 +256,7 @@
     stopAt = null;
     closeForm();
     rangeEnd = null;
+    free = false;
     tapper = E.createTapper(lines, { first, last, onsets: $("snap").checked ? onsets : [] });
     if (tapper.done) {
       tapper = null;
@@ -324,12 +334,46 @@
   $("strip").addEventListener("pointerup", endDrag);
   $("strip").addEventListener("pointercancel", endDrag);
 
-  $("wave").addEventListener("click", (event) => {
-    if (tapper) return;
+  function scroll(from, seconds) {
+    view = E.scrollView(from, seconds, duration);
+    free = true;
+    renderStrip();
+  }
+
+  // Wheel or swipe, in either direction.
+  $("strip").addEventListener("wheel", (event) => {
+    event.preventDefault(); // a sideways swipe must not leave the page
+    if (tapper || grab) return;
+    const raw = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    const pixels = event.deltaMode === 1 ? raw * 16 : raw; // some mice report lines
+    scroll(view, (pixels / $("strip").clientWidth) * view.span);
+  }, { passive: false });
+
+  // Dragging the waveform pans it; a click without a drag sets the play position.
+  $("wave").addEventListener("pointerdown", (event) => {
+    if (tapper || event.button !== 0) return;
+    event.preventDefault();
+    pan = { x: event.clientX, from: view, moved: false };
+    $("wave").setPointerCapture(event.pointerId);
+  });
+  $("wave").addEventListener("pointermove", (event) => {
+    if (!pan) return;
+    const dx = event.clientX - pan.x;
+    if (!pan.moved && Math.abs(dx) < 4) return;
+    pan.moved = true;
+    scroll(pan.from, (-dx / $("wave").clientWidth) * pan.from.span);
+  });
+  $("wave").addEventListener("pointerup", (event) => {
+    if (!pan) return;
+    const { moved } = pan;
+    pan = null;
+    if (moved || tapper) return;
     const box = $("wave").getBoundingClientRect();
     stopAt = null;
+    free = false;
     audio.currentTime = view.start + ((event.clientX - box.left) / box.width) * view.span;
   });
+  $("wave").addEventListener("pointercancel", () => { pan = null; });
 
   function undo() {
     const previous = history.undo();
@@ -415,6 +459,14 @@
 
   function pasteLines() {
     if (clipboard) edit(E.duplicateLines(lines, clipboard, audio.currentTime, duration));
+  }
+
+  function toggleCountdown() {
+    const next = E.cycleCountdown(lines, sel.line);
+    apply(next);
+    if (next[sel.line].countdown && !E.hasCountdown(next, sel.line)) {
+      say("No pause before this line, so no countdown will show. Not saved yet.");
+    }
   }
 
   async function save() {
@@ -615,6 +667,7 @@
     button("line-copy", copyLines);
     button("line-paste", pasteLines);
     button("line-delete", () => edit(E.removeLine(lines, sel.line)));
+    button("line-countdown", toggleCountdown);
     button("line-cancel", closeForm);
     $("line-form").addEventListener("submit", submitForm);
     $("snap").addEventListener("change", () => $("snap").blur());

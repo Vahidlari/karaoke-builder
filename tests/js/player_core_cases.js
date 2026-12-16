@@ -231,6 +231,25 @@ test("slider shows a voice set by the keys", () => {
   eq(slider.value, "0.1");
 });
 
+const at = (lines, t) => {
+  const c = K().countdown(lines, t);
+  return c && [c.line, c.number];
+};
+const PAUSED = [{ start: 8, end: 10 }, { start: 12, end: 14 }, { start: 20, end: 22 }];
+test("countdown: intro and a long pause count 3 2 1, a short pause does not", () => {
+  eq([4.9, 5, 6.5, 7.5, 8].map((t) => at(PAUSED, t)), [null, [0, 3], [0, 2], [0, 1], null]);
+  eq([at(PAUSED, 11), at(PAUSED, 17.5), at(PAUSED, 19.9)], [null, [2, 3], [2, 1]]);
+  near(K().countdown(PAUSED, 18.5).left, 0.5);
+});
+test("countdown: the line's own choice wins", () => {
+  const lines = [{ start: 8, end: 10, countdown: false }, { start: 12, end: 14, countdown: true }];
+  eq([at(lines, 6), at(lines, 10.1), at(lines, 10.4), at(lines, 11.5)], [null, null, [1, 2], [1, 1]]);
+});
+test("countdown: forced with no pause shows nothing", () => {
+  const lines = [{ start: 1, end: 3 }, { start: 3, end: 5, countdown: true }];
+  eq([2, 2.9, 3, 3.1].map((t) => at(lines, t)), [null, null, null, null]);
+});
+
 function run() {
   const out = {};
   for (const [name, body] of CASES) {

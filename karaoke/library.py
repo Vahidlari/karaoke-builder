@@ -95,6 +95,8 @@ def validate(project):
         if not isinstance(line.get("text"), str) or not isinstance(line.get("flagged"), bool):
             errors.append(f"{where}: need text and flagged")
         _check_span(line, where, errors)
+        if "countdown" in line and not isinstance(line["countdown"], bool):
+            errors.append(f"{where}: countdown must be true or false")
         for j, word in enumerate(line["words"]):
             at = f"{where} word {j + 1}"
             if not (isinstance(word, dict) and isinstance(word.get("text"), str) and word["text"]):
@@ -161,6 +163,11 @@ def update_timings(project, timed_lines, force=False):
     return out
 
 
+def _countdown(line):
+    """The line's countdown choice as a dict; empty means automatic."""
+    return {"countdown": line["countdown"]} if "countdown" in line else {}
+
+
 def replace_lines(project, new_lines):
     """Return a copy of the project with `new_lines`, whose words and line count may differ.
 
@@ -185,7 +192,7 @@ def replace_lines(project, new_lines):
             "end": max((w["end"] for w in words), default=0.0),
             "flagged": bool(line["flagged"]),
             "words": words,
-        })
+        } | _countdown(line))
     errors = validate(out)
     if errors:
         raise ProjectError("; ".join(errors))

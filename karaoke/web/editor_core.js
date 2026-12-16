@@ -14,6 +14,8 @@
   const SLOW = 0.75;
   const SPAN = 8;
   const UNDO_LIMIT = 100;
+  const GAP = 5; // as in player_core.js: a pause this long gets a countdown
+  const HOLD = 0.3; // as in player_core.js: a countdown waits until the line before is gone
   const MIN_WORD = 0.05; // no edit squeezes a word below this
   const WORD = 0.5; // the length a new word gets when there is room
 
@@ -82,10 +84,13 @@
   const tapTime = (audioTime, nowMs, eventMs, rate) => audioTime - (Math.max(0, nowMs - eventMs) / 1000) * rate;
 
   // Lines and words.
+  // A line's countdown choice; absent means automatic.
+  const choice = (line) => (typeof line.countdown === "boolean" ? { countdown: line.countdown } : {});
   const copy = (lines) => lines.map((line) => ({
     text: line.text,
     flagged: line.flagged,
     words: line.words.map((w) => ({ text: w.text, start: w.start, end: w.end })),
+    ...choice(line),
   }));
   const fromSong = (detail) => copy(detail.lines);
 
@@ -214,7 +219,7 @@
     const old = out[li].words;
     if (texts.join(" ") === old.map((w) => w.text).join(" ")) return { lines: out, line: li };
     if (old.some((w) => w.end <= 0)) {
-      out[li] = makeLine(texts.map((t) => ({ text: t, start: 0, end: 0 })), true);
+      out[li] = { ...makeLine(texts.map((t) => ({ text: t, start: 0, end: 0 })), true), ...choice(out[li]) };
       return { lines: out, line: li };
     }
     const kept = matchWords(old.map((w) => w.text), texts);
@@ -263,7 +268,7 @@
       used = upto;
       j = k;
     }
-    out[li] = makeLine(words, true);
+    out[li] = { ...makeLine(words, true), ...choice(out[li]) };
     return { lines: out, line: li };
   }
 
@@ -374,6 +379,31 @@
     return fit(out, index, index + block.length - 1);
   }
 
+  // Will the player count down to this line?
+  function hasCountdown(lines, li) {
+    const words = lines[li].words;
+    if (words[words.length - 1].end <= 0) return false; // not timed yet
+    const before = li > 0 ? lines[li - 1].words : null;
+    const pause = words[0].start - (before ? before[before.length - 1].end : 0);
+    return (lines[li].countdown ?? pause >= GAP) && pause > (before ? HOLD : 0);
+  }
+
+  // auto → on → off → auto
+  function cycleCountdown(lines, li) {
+    const out = copy(lines);
+    const line = out[li];
+    if (line.countdown === undefined) line.countdown = true;
+    else if (line.countdown) line.countdown = false;
+    else delete line.countdown;
+    return out;
+  }
+
+  // The view moved by dt seconds, kept inside the song.
+  function scrollView(view, dt, duration) {
+    const high = duration > 0 ? Math.max(view.start, duration - view.span, 0) : Infinity;
+    return { start: clamp(view.start + dt, 0, high), span: view.span };
+  }
+
   // Where playback starts for tapping one line again.
   function tapFrom(lines, li) {
     const start = lines[li].words[0].start;
@@ -476,6 +506,7 @@
     lines: lines.map((line) => ({
       flagged: line.flagged,
       words: line.words.map((w) => ({ text: w.text, start: w.start, end: w.end })),
+      ...choice(line),
     })),
   });
 
@@ -558,7 +589,8 @@
   globalThis.KaraokeEditor = {
     HOP, SNAP, NUDGE, SHIFT, SLOW, SPAN, HELP, frames, onsets, snap, tapTime, fromSong, neighbours, nudge,
     drag, shiftAll, toggleFlag, setLineText,
-    insertLine, removeLine, resizeLine, duplicateLines, tapFrom, createTapper, problems, nextWrong, toSave, createHistory,
+    insertLine, removeLine, resizeLine, duplicateLines,
+    hasCountdown, cycleCountdown, scrollView, tapFrom, createTapper, problems, nextWrong, toSave, createHistory,
     keyAction, formatTime, lineWindow, follow, toX,
   };
 })();

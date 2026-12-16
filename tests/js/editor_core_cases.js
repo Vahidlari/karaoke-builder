@@ -470,6 +470,28 @@ test("line edits: seeded random edits never create a problem", () => {
   ok(applied > 100, "edits applied: " + applied);
 });
 
+test("countdown: automatic after a long pause, then the choice", () => {
+  const lines = make([[[8, 10]], [[12, 14]], [[20, 22]]]);
+  eq([0, 1, 2].map((i) => E().hasCountdown(lines, i)), [true, false, true]);
+  const on = E().cycleCountdown(lines, 1);
+  const off = E().cycleCountdown(on, 1);
+  eq([on[1].countdown, off[1].countdown, "countdown" in E().cycleCountdown(off, 1)[1]], [true, false, false]);
+  eq([E().hasCountdown(on, 1), E().hasCountdown(off, 1)], [true, false]);
+  eq(E().hasCountdown(E().cycleCountdown(make([[[1, 2]], [[2, 3]]]), 1), 1), false);
+});
+test("countdown: the choice survives editing words and is saved", () => {
+  const on = E().cycleCountdown(song(), 1);
+  const edited = E().setLineText(on, 1, "new words", 20).lines;
+  eq([edited[1].countdown, E().toSave(edited).lines[1].countdown], [true, true]);
+  ok(!("countdown" in E().toSave(edited).lines[0]));
+});
+test("scroll: stops at both ends of the song", () => {
+  const view = { start: 10, span: 8 };
+  eq([E().scrollView(view, 2, 60).start, E().scrollView(view, -50, 60).start, E().scrollView(view, 500, 60).start],
+     [12, 0, 52]);
+  eq(E().scrollView({ start: 55, span: 8 }, 3, 60).start, 55);
+});
+
 function run() {
   const out = {};
   for (const [name, body] of CASES) {

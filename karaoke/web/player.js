@@ -15,6 +15,7 @@
   let delay = readDelay();
   let started = false;
   let shown = "";
+  let counted = 0; // the number in the countdown ring
   let spans = [[], []];
   let painted = [[], []];
   let activity = performance.now();
@@ -124,10 +125,25 @@
     activity = performance.now();
   }
 
+  function drawCountdown(t) {
+    const ring = $("countdown");
+    const count = core.countdown(song.lines, t);
+    ring.classList.toggle("on", Boolean(count));
+    const number = count ? count.number : 0;
+    if (count) ring.style.setProperty("--left", count.left);
+    if (number === counted) return;
+    counted = number;
+    // A new element restarts the pulse.
+    const label = document.createElement("span");
+    label.textContent = number || "";
+    ring.replaceChildren(label);
+  }
+
   // Show the two lines for the current time and fill their words.
   function draw() {
     const t = core.lyricsTime(mixer.position(), delay);
     const view = core.lineView(song.lines, t);
+    drawCountdown(t);
     const indexes = [view.current, view.next];
     const key = indexes.join();
     if (key !== shown) {

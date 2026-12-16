@@ -37,11 +37,12 @@ Tap the space bar per word; drag or nudge (±10 ms) a word; shift everything (±
 Taps snap to where the voice starts.
 Selected line: edit its words, add a line before or after, delete it, duplicate it (or a range,
 Shift-click) at the play position. The line bar above the words changes the line's length.
+Wheel, swipe or drag on the waveform scrolls the timeline.
 
 ### 4. TV player (full screen)
     current line, filling word by word
     next line
-    countdown 3 · 2 · 1 after instrumental gaps
+    countdown 3 · 2 · 1 (a draining ring) after pauses of 5 s or more; per line on/off in Fix timing
     Singer's voice slider · QR code for phones   (auto-hide)
 
 ### 5. Phone page

@@ -1,6 +1,8 @@
 // Player logic without DOM or audio access at load, so tests can run it in JavaScriptCore.
 (function () {
   const HOLD = 0.3; // seconds a sung line stays up; a display choice, not a measurement
+  const GAP = 5; // a pause this long gets a countdown unless the line says otherwise
+  const COUNT = 3; // seconds counted down
   const LEAD = 0.05; // seconds between asking for playback and the common start of the stems
   const KEYS = new Map([
     ["ArrowUp", "voiceUp"], ["ArrowRight", "voiceUp"], ["ArrowDown", "voiceDown"],
@@ -30,6 +32,19 @@
     });
     if (current < 0) current = lines.length - 1;
     return { current, next: current + 1 < lines.length ? current + 1 : -1 };
+  }
+
+  // The countdown to show at t: { line, number, left (1 to 0 of the ring) }, or null.
+  function countdown(lines, t) {
+    const i = lineView(lines, t).current;
+    if (i < 0 || t >= lines[i].start) return null;
+    const line = lines[i];
+    const prevEnd = i > 0 ? lines[i - 1].end : 0;
+    if (!(line.countdown ?? line.start - prevEnd >= GAP)) return null;
+    // Never while the line before is still up.
+    if (t < Math.max(line.start - COUNT, i > 0 ? prevEnd + HOLD : 0)) return null;
+    const seconds = line.start - t;
+    return { line: i, number: Math.ceil(seconds - 1e-6), left: seconds / COUNT };
   }
 
   function fills(line, t, mode) {
@@ -169,7 +184,7 @@
   }
 
   globalThis.KaraokeCore = {
-    wordFill, wordState, lineView, fills, direction, fillSide, defaultMode, clampVoice, stepVoice,
+    wordFill, wordState, lineView, countdown, fills, direction, fillSide, defaultMode, clampVoice, stepVoice,
     keyAction, lyricsTime, formatClock, outputTime, createMixer, bindVoice, syncVoice, applyDirection,
     renderLine,
   };

@@ -15,7 +15,7 @@ Songs are played on 2026-12-24. Feature freeze 2026-12-21.
 | 12-17 | S1 |
 | 12-18 | S2 |
 | 12-20 | S3, S4 |
-| 12-19 | S7 |
+| 12-19 | S7, S8 |
 | 12-21 | S5, S6 |
 
 Cut first: S6, then S5. S1–S4 are the usable product. S7 is built before S5 and S6.
@@ -71,6 +71,7 @@ Rejected: needing a GPU session to develop or test screens.
 | S3 | W3 | S2 | `karaoke/download.py`, `karaoke/lyrics/lrclib.py`, `karaoke/server/{jobs,routes_songs}.py`, `karaoke/web/songs*`, their tests | `verify.sh S3` passes |
 | S4 | W3 | S2 | `karaoke/server/routes_editor.py`, `karaoke/web/editor*`, their tests | `verify.sh S4` passes |
 | S7 | W4 | S4 | `karaoke/library.py`, `karaoke/server/routes_editor.py`, `karaoke/web/editor*`, their tests, `docs/design/ux-spec.md` | `verify.sh S7` passes |
+| S8 | W4 | S7 | `karaoke/library.py`, `karaoke/server/routes_{editor,player}.py`, `karaoke/web/{editor,player}*`, their tests, `.gitignore`, `docs/design/ux-spec.md` | `verify.sh S8` passes |
 | S5 | W4 | S3, S4 | `karaoke/engine/refine.py`, `karaoke/web/player*`, their tests | `verify.sh S5` passes |
 | S6 | W5 | S5 | `karaoke/server/routes_phone.py`, `karaoke/web/phone*`, `karaoke/web/player*`, their tests | `verify.sh S6` passes |
 
@@ -165,18 +166,28 @@ S3 and S4 may run in parallel. If S5 is cut, S6 depends on S4. Every step also o
 **Verification.** `scripts/verify.sh S7`.
 **Human check.** Edit a copy of a fixed Persian song and play it.
 
-## Step S5 — Refinement and countdown
+## Step S8 — Countdown and timeline scrolling
+**Goal.** Singers know when to come in; the timeline is easy to move along.
+**In scope.** Countdown ring after pauses, per-line on/off, wheel and drag scrolling.
+**Out of scope.** Changing timings; timeline zoom.
+**Mandatory reading.** UX screens 3 and 4; `plans/S8/plan.md`.
+**Acceptance.**
+- [ ] Countdown appears for a long pause and not for a short one, unless set per line.
+- [ ] Existing songs work without being rewritten.
+- [ ] Scrolling stops at both ends of the song.
+**Verification.** `scripts/verify.sh S8`.
+**Human check.** Ring size and timing on the TV; wheel and drag with a real mouse.
+
+## Step S5 — Refinement
 **Goal.** Better automatic timing, and singers know when to come in.
-**In scope.** Onset snapping, sustained-note extension in the cloud job; countdown after gaps.
+**In scope.** Onset snapping, sustained-note extension in the cloud job.
 **Out of scope.** Changing timings the user has reviewed.
 **Mandatory reading.** `initial-description.md` section 6; A8.
 **Tasks.**
 1. `refine.py`: snap word starts, extend word ends while voice energy lasts.
-2. Player shows 3 · 2 · 1 before a line that follows a long gap.
 **Acceptance.**
 - [ ] On synthetic audio, a start moves to the onset and an end extends to the end of the tone.
 - [ ] Words never overlap after refinement; reviewed songs are untouched.
-- [ ] Countdown appears for a long gap and not for a short one.
 **Verification.** `scripts/verify.sh S5`; compare automatic times before and after against the S4 hand-fixed song.
 **Human check.** One new song: better or worse than without refinement?
 

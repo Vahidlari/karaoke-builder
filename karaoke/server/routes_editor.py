@@ -148,6 +148,7 @@ def song(song_id: str):
     lines = [
         {"text": line["text"], "flagged": line["flagged"], "start": line["start"], "end": line["end"],
          "words": [{"text": w["text"], "start": w["start"], "end": w["end"]} for w in line["words"]]}
+        | ({"countdown": line["countdown"]} if "countdown" in line else {})
         for line in (project["lines"] if project else [])
     ]
     direction = "rtl" if summary["language"] == "fa" else "ltr"
@@ -186,7 +187,12 @@ def _clean_lines(sent, language):
             if text.split() != [text]:
                 return None
             words.append({"text": text, "start": word.get("start"), "end": word.get("end")})
-        out.append({"flagged": line["flagged"], "words": words})
+        clean = {"flagged": line["flagged"], "words": words}
+        if "countdown" in line:
+            if not isinstance(line["countdown"], bool):
+                return None
+            clean["countdown"] = line["countdown"]
+        out.append(clean)
     return out
 
 
