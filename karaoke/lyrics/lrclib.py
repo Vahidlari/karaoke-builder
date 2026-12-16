@@ -90,7 +90,8 @@ def search(title, artist="", timeout=8.0):
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
     try:
         with httpx.Client(base_url=base_url(), headers=headers, timeout=timeout,
-                          transport=TRANSPORT) as client:
+                          # IPv4 only: a dead IPv6 route costs the connect timeout on every request.
+                          transport=TRANSPORT or httpx.HTTPTransport(local_address="0.0.0.0")) as client:
             for params in (first, {"q": f"{title} {artist}".strip()}):
                 response = client.get("/api/search", params=params)
                 if response.status_code != 200:

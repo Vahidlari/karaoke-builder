@@ -94,7 +94,7 @@ def test_fetch_options_and_result(tmp_path):
     assert options == {
         "format": "bestaudio/best", "outtmpl": f"{tmp_path}/download.%(ext)s", "noplaylist": True,
         "quiet": True, "noprogress": True, "socket_timeout": 30, "retries": 3,
-        "max_filesize": 300 * 1024 * 1024, "postprocessors": [],
+        "max_filesize": 300 * 1024 * 1024, "postprocessors": [], "source_address": "0.0.0.0",
     }
     assert logger is not None
     assert not {"cookiefile", "cookiesfrombrowser", "username", "password", "usenetrc"} & set(options)

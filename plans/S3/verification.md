@@ -16,6 +16,14 @@ Independent review: PASS, all four acceptance criteria met, no security finding 
 - A pure playlist link walks every entry and then fails.
 - Re-confirming lyrics replaces the old timed lines even if the new alignment then fails.
 
+## Fix after the user's first try (2026-12-16)
+
+The user's YouTube link failed with `HTTP Error 403: Forbidden`. Measured on this Mac: IPv6 to youtube.com and
+lrclib.net times out, IPv4 answers. A YouTube lookup took 243 s, and 2 s with IPv4 only; an LRCLIB search took
+16.1 s, and 0.1 s with IPv4 only. Both clients now use IPv4 only. After the change `verify.sh S3` passes
+(468 tests) and a public test video downloads in 2 s. Whether this cures the 403 on the user's link is not
+yet known.
+
 ## First implementer run (blocked at the time)
 
 **`bash scripts/verify.sh S3`: does not pass yet.** Ruff is clean. Pytest:

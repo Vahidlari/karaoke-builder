@@ -88,6 +88,8 @@ def fetch(url, dest_dir, ydl_class=None):
         "format": "bestaudio/best",
         "outtmpl": f"{dest_dir}/download.%(ext)s",
         "noplaylist": True,
+        # IPv4 only: a dead IPv6 route stalls every request, and mixing the two can get HTTP 403.
+        "source_address": "0.0.0.0",
         "quiet": True,
         "noprogress": True,
         "logger": collector,
