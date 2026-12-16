@@ -1,6 +1,22 @@
 # S3 verification (2026-12-15)
 
-## Automatic
+## Orchestrator run and review (supersedes the blocked state below)
+
+With the user's approval extended to the same assertion in `tests/test_routes_player.py` (commit 2480107),
+`bash scripts/verify.sh S3` in the S3 worktree: ruff clean, `366 passed, 1 warning in 7.31s`,
+`client 192.168.2.100: refused on 9 paths`, `PASS: S3`. On the merged branch `w3-integration`:
+`468 passed, 1 warning in 6.96s`, `PASS: S3`.
+
+Independent review: PASS, all four acceptance criteria met, no security finding above low. Open, not fixed:
+
+- Closing Karaoke with Ctrl-C or the window can mark a running cloud job `failed` instead of queueing it
+  again; press Retry. Not tested.
+- Two servers on different ports sharing one `KARAOKE_HOME` could run the same job twice.
+- A song folder deleted while its job waits leaves the job `running`.
+- A pure playlist link walks every entry and then fails.
+- Re-confirming lyrics replaces the old timed lines even if the new alignment then fails.
+
+## First implementer run (blocked at the time)
 
 **`bash scripts/verify.sh S3`: does not pass yet.** Ruff is clean. Pytest:
 

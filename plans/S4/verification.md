@@ -69,6 +69,18 @@ was only opened), Safari or other browsers. No timing quality is claimed.
 - `T` on a line that has no times yet starts playback at 0 (`tapFrom` as planned).
 - Undo leaves the page marked unsaved, even when the times are back to the saved ones.
 
+## Orchestrator run and review
+
+On the merged branch `w3-integration`: `bash scripts/verify.sh S4` gives ruff clean, `468 passed, 1 warning`,
+`client 192.168.2.100: refused on 6 editor paths and on save`, `PASS: S4` (the owned-paths check is skipped off
+the S4 branch; the reviewer checked it by hand). `verify.sh S2` and `S3` also pass there.
+
+Independent review: PASS, all four acceptance criteria met. Open, not fixed:
+
+- Low: the editor's save does not take the job queue's lock. "Looks right" and Save on the same song within
+  milliseconds could lose the confirmed lyrics. Found by reading the code, not reproduced.
+- Low: a second Save before the first answers shows "The song changed since this page was loaded".
+
 ## Human check (user)
 
 Not done.
