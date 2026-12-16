@@ -1,0 +1,10 @@
+/* On top of player.css, so the lyrics look as they do on the TV. */
+body { height: 100dvh; }
+
+#title { position: fixed; inset: 0.6em 1em auto; margin: 0; font-size: 1rem; color: var(--dim); text-align: center; }
+#status { position: fixed; inset: 45% 1em auto; text-align: center; }
+#status:empty { display: none; }
+
+#lyrics[hidden] { display: none; }
+.line.current { font-size: clamp(2rem, 8vw, 4.5rem); }
+.line.next { font-size: clamp(1.4rem, 5.5vw, 3rem); }

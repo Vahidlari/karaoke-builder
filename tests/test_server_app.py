@@ -136,7 +136,13 @@ def test_every_real_route_refuses_other_devices(tmp_path, monkeypatch):
     app = server.create_app()
     paths = list(route_paths(app))
     assert {"/", "/player", "/api/player/songs", "/static/common.css"} <= set(paths)
-    for path in paths:
+    # The phone page is the one exception (A11): it is closed by a token, not by the address.
+    assert app.state.public_prefixes == ("/phone",)
+    public = {path for path in paths if path == "/phone" or path.startswith("/phone/")}
+    assert public == {"/phone", "/phone/api/state", "/phone/static/{name}"}
+    for path in public:
+        assert client(app, REMOTE).get(path).status_code in (403, 404), path
+    for path in [path for path in paths if path not in public]:
         assert client(app, REMOTE).get(path).status_code == 403, path
         forged = client(app, REMOTE).get(path, headers={"host": "127.0.0.1:8765"})
         assert forged.status_code == 403, path

@@ -74,9 +74,9 @@ Rejected: needing a GPU session to develop or test screens.
 | S8 | W4 | S7 | `karaoke/library.py`, `karaoke/server/routes_{editor,player}.py`, `karaoke/web/{editor,player}*`, their tests, `.gitignore`, `docs/design/ux-spec.md` | `verify.sh S8` passes |
 | S9 | W4 | S8 | `karaoke/library.py`, `karaoke/server/routes_{editor,player}.py`, `karaoke/web/{editor,player}*`, their tests | `verify.sh S9` passes |
 | S5 | W4 | S3, S4 | `karaoke/engine/refine.py`, `karaoke/web/player*`, their tests | `verify.sh S5` passes |
-| S6 | W5 | S5 | `karaoke/server/routes_phone.py`, `karaoke/web/phone*`, `karaoke/web/player*`, their tests | `verify.sh S6` passes |
+| S6 | W5 | S5 | `karaoke/server/routes_phone.py`, `karaoke/web/phone*`, `karaoke/web/player*`, their tests, `docs/design/ux-spec.md` | `verify.sh S6` passes |
 
-S3 and S4 may run in parallel. If S5 is cut, S6 depends on S4. Every step also owns its `plans/<id>/` and
+S3 and S4 may run in parallel. S5 is put off; S6 is built on S9. Every step also owns its `plans/<id>/` and
 `scripts/checks/<id>.sh`. A change outside owned paths is a STOP.
 
 ## Step S1 — Cloud engine and runners

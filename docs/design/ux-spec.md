@@ -47,7 +47,8 @@ Text direction: auto (by language), right to left or left to right, saved with t
     Singer's voice slider · QR code for phones   (auto-hide)
 
 ### 5. Phone page
-Current and next line, following the Mac. Read-only.
+Current and next line with the TV's highlighting and countdown, following the Mac. Read-only.
+QR code on the TV's start screen; Q shows or hides it.
 
 ## Decisions
 - **UX1** The TV is the main screen. Rejected: phones only.

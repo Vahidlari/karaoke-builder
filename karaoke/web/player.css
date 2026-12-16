@@ -105,3 +105,16 @@ body.idle #controls { opacity: 0; pointer-events: none; }
 #help dl { display: grid; grid-template-columns: auto auto; gap: 0.6em 1.5em; text-align: left; }
 #help dt { color: var(--accent); font-weight: 700; }
 #help dd { margin: 0; }
+
+#phones {
+  position: fixed;
+  right: 1em;
+  bottom: 5em;
+  margin: 0;
+  max-width: 16rem;
+  text-align: center;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+#phones[hidden] { display: none; }
+#qr { width: clamp(9rem, 22vh, 15rem); }

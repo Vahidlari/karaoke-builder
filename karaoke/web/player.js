@@ -8,16 +8,12 @@
 
   const songId = location.pathname.split("/").filter(Boolean).pop();
   const lyrics = $("lyrics");
-  const lineElements = [lyrics.querySelector(".current"), lyrics.querySelector(".next")];
+  const display = core.createDisplay(document, lyrics, $("countdown"));
   const slider = $("voice");
 
   let song, ctx, mixer, mode;
   let delay = readDelay();
   let started = false;
-  let shown = "";
-  let counted = 0; // the number in the countdown ring
-  let spans = [[], []];
-  let painted = [[], []];
   let activity = performance.now();
 
   function readDelay() {
@@ -36,6 +32,7 @@
       // storage is switched off: the delay lasts until the page is closed
     }
     showDelay();
+    publish();
   }
 
   function showDelay() {
@@ -80,6 +77,7 @@
       $("status").textContent = "";
       $("go").disabled = false;
       $("go").focus();
+      showPhones();
     } catch (error) {
       $("status").textContent = error.message;
     }
@@ -112,6 +110,9 @@
     $("controls").hidden = false;
     activity = performance.now();
     mixer.play();
+    $("phones").hidden = true; // Q brings it back
+    publish();
+    setInterval(publish, 1000);
     requestAnimationFrame(frame);
   }
 
@@ -122,49 +123,43 @@
       ctx.resume();
       mixer.play();
     }
+    publish();
     activity = performance.now();
   }
 
-  function drawCountdown(t) {
-    const ring = $("countdown");
-    const count = core.countdown(song.lines, t);
-    ring.classList.toggle("on", Boolean(count));
-    const number = count ? count.number : 0;
-    if (count) ring.style.setProperty("--left", count.left);
-    if (number === counted) return;
-    counted = number;
-    // A new element restarts the pulse.
-    const label = document.createElement("span");
-    label.textContent = number || "";
-    ring.replaceChildren(label);
+  function draw() {
+    display.draw(song.lines, core.lyricsTime(mixer.position(), delay), mode);
   }
 
-  // Show the two lines for the current time and fill their words.
-  function draw() {
-    const t = core.lyricsTime(mixer.position(), delay);
-    const view = core.lineView(song.lines, t);
-    drawCountdown(t);
-    const indexes = [view.current, view.next];
-    const key = indexes.join();
-    if (key !== shown) {
-      shown = key;
-      spans = indexes.map((index, i) => core.renderLine(document, lineElements[i], song.lines[index]));
-      painted = [[], []];
+  // Tell the Mac what is on screen, for the phones. A failure only means they wait.
+  function publish(gone = false) {
+    if (!started) return;
+    const state = gone ? { song_id: null } : {
+      song_id: songId, position: core.lyricsTime(mixer.position(), delay), playing: mixer.playing, mode,
+    };
+    fetch("/api/phone/state", {
+      method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(state),
+    }).catch(() => {});
+  }
+
+  async function showPhones() {
+    try {
+      const { url } = await getJSON("/api/phone/info");
+      if (!url) return; // no network
+      $("qr").src = "/api/phone/qr.svg";
+      $("phone-url").textContent = url;
+      $("phones").hidden = false;
+    } catch {
+      // no phone page: the TV works without it
     }
-    indexes.forEach((index, i) => {
-      if (index < 0) return;
-      core.fills(song.lines[index], t, mode).forEach((fill, j) => {
-        if (painted[i][j] === fill) return;
-        painted[i][j] = fill;
-        spans[i][j].style.setProperty("--p", fill);
-      });
-    });
   }
 
   function frame(now) {
     if (mixer.playing && mixer.position() >= mixer.duration - 0.01) {
       mixer.pause();
       mixer.seek(mixer.duration); // so that Play starts the song again
+      publish();
     }
     draw();
     const position = mixer.position();
@@ -181,11 +176,17 @@
     mode = mode === "words" ? "lines" : "words";
     showMode();
     draw();
+    publish();
   }
 
   function stepVoice(dir) {
     mixer.setVoice(core.stepVoice(mixer.voice(), dir));
     core.syncVoice(slider, mixer);
+  }
+
+  function togglePhones() {
+    if ($("phones").hidden) showPhones();
+    else $("phones").hidden = true;
   }
 
   function toggleHelp() {
@@ -203,6 +204,7 @@
     delayDown: () => changeDelay(-50),
     delayUp: () => changeDelay(50),
     back: () => location.assign("/"),
+    phones: togglePhones,
   };
 
   document.addEventListener("keydown", (event) => {
@@ -215,6 +217,7 @@
     }
     if (action === "back") return $("help").hidden ? ACTIONS.back() : toggleHelp();
     if (!mixer) return;
+    if (action === "phones") return togglePhones();
     if (!started) {
       // A focused button or link handles Enter itself.
       const own = event.key === "Enter" && ["BUTTON", "A"].includes(event.target.tagName);
@@ -243,12 +246,15 @@
   $("play").addEventListener("click", togglePlay);
   $("mode").addEventListener("click", toggleMode);
   $("full").addEventListener("click", toggleFull);
+  $("phones-button").addEventListener("click", togglePhones);
   $("progress").addEventListener("click", (event) => {
     const box = $("progress").getBoundingClientRect();
     mixer.seek(((event.clientX - box.left) / box.width) * mixer.duration);
+    publish();
   });
 
   window.addEventListener("pagehide", () => {
+    publish(true);
     if (mixer) mixer.pause();
     if (ctx) ctx.close();
   });

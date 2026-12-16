@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Karaoke lyrics</title>
+  <link rel="stylesheet" href="/phone/static/common.css">
+  <link rel="stylesheet" href="/phone/static/player.css">
+  <link rel="stylesheet" href="/phone/static/phone.css">
+  <script src="/phone/static/player_core.js" defer></script>
+  <script src="/phone/static/phone.js" defer></script>
+</head>
+<body>
+  <h1 id="title" dir="auto"></h1>
+  <p id="status" aria-live="polite">Connecting…</p>
+  <div id="lyrics" hidden>
+    <div id="countdown" aria-hidden="true"></div>
+    <p class="line current"></p>
+    <p class="line next"></p>
+  </div>
+</body>
+</html>

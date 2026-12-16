@@ -8,7 +8,7 @@
     ["ArrowUp", "voiceUp"], ["ArrowRight", "voiceUp"], ["ArrowDown", "voiceDown"],
     ["ArrowLeft", "voiceDown"], [" ", "togglePlay"], ["l", "toggleMode"], ["L", "toggleMode"],
     ["f", "fullscreen"], ["F", "fullscreen"], ["-", "delayDown"], ["_", "delayDown"], ["+", "delayUp"],
-    ["=", "delayUp"], ["?", "help"], ["h", "help"], ["H", "help"], ["Escape", "back"],
+    ["=", "delayUp"], ["q", "phones"], ["Q", "phones"], ["?", "help"], ["h", "help"], ["H", "help"], ["Escape", "back"],
   ]);
 
   const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
@@ -183,7 +183,53 @@
     });
   }
 
+  // The two lines, their fill and the countdown: the same drawing on the TV and on phones.
+  function createDisplay(doc, lyrics, ring) {
+    const elements = [lyrics.querySelector(".current"), lyrics.querySelector(".next")];
+    let shown = "", spans = [[], []], painted = [[], []], counted = 0;
+
+    function drawCountdown(lines, t) {
+      const count = countdown(lines, t);
+      ring.classList.toggle("on", Boolean(count));
+      const number = count ? count.number : 0;
+      if (count) ring.style.setProperty("--left", count.left);
+      if (number === counted) return;
+      counted = number;
+      // A new element restarts the pulse.
+      const label = doc.createElement("span");
+      label.textContent = number || "";
+      ring.replaceChildren(label);
+    }
+
+    return {
+      reset() { shown = ""; }, // other lines: build them again
+      draw(lines, t, mode) {
+        const view = lineView(lines, t);
+        drawCountdown(lines, t);
+        const indexes = [view.current, view.next];
+        const key = indexes.join();
+        if (key !== shown) {
+          shown = key;
+          spans = indexes.map((index, i) => renderLine(doc, elements[i], lines[index]));
+          painted = [[], []];
+        }
+        indexes.forEach((index, i) => {
+          if (index < 0) return;
+          fills(lines[index], t, mode).forEach((fill, j) => {
+            if (painted[i][j] === fill) return;
+            painted[i][j] = fill;
+            spans[i][j].style.setProperty("--p", fill);
+          });
+        });
+      },
+    };
+  }
+
+  // Where the TV is now, from what it last reported: { position, playing, at } with `at` in milliseconds.
+  const livePosition = (live, now) => live.position + (live.playing ? Math.max(0, now - live.at) / 1000 : 0);
+
   globalThis.KaraokeCore = {
+    createDisplay, livePosition,
     wordFill, wordState, lineView, countdown, fills, direction, fillSide, defaultMode, clampVoice, stepVoice,
     keyAction, lyricsTime, formatClock, outputTime, createMixer, bindVoice, syncVoice, applyDirection,
     renderLine,

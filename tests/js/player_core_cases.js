@@ -50,6 +50,11 @@ test("a song's own direction wins over its language", () => {
   K().applyDirection(el, "fa", "ltr");
   eq(set, { dir: "ltr", lang: "fa" });
 });
+test("phones: the position runs on while the TV plays and stands still when paused", () => {
+  near(K().livePosition({ position: 10, playing: true, at: 1000 }, 1500), 10.5);
+  near(K().livePosition({ position: 10, playing: false, at: 1000 }, 9000), 10);
+  near(K().livePosition({ position: 10, playing: true, at: 1000 }, 900), 10);
+});
 test("fill side per language", () => eq(["fa", "en"].map(K().fillSide), ["to left", "to right"]));
 
 function fakeElement(tag) {

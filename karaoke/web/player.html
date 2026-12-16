@@ -39,9 +39,15 @@
     <button id="mode" type="button" title="Key L"></button>
     <span id="delay" title="Keys − and +"></span>
     <button id="full" type="button" title="Key F">Full screen</button>
+    <button id="phones-button" type="button" title="Key Q">Phones</button>
     <button class="help-button" type="button" title="Key ?">Keys (?)</button>
     <a href="/">Songs</a>
   </div>
+
+  <figure id="phones" hidden>
+    <img id="qr" alt="QR code that opens the lyrics on a phone">
+    <figcaption>Lyrics on your phone<br><span id="phone-url"></span></figcaption>
+  </figure>
 
   <div id="help" class="overlay" hidden>
     <h2>Keyboard</h2>
@@ -52,6 +58,7 @@
       <dt>+</dt><dd>Lyrics later (they run ahead of the sound)</dd>
       <dt>−</dt><dd>Lyrics earlier (they lag behind the sound)</dd>
       <dt>F</dt><dd>Full screen</dd>
+      <dt>Q</dt><dd>Show or hide the QR code for phones</dd>
       <dt>? or H</dt><dd>Show or hide this help</dd>
       <dt>Esc</dt><dd>Close this help, or back to the songs</dd>
     </dl>
