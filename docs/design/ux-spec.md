@@ -35,6 +35,8 @@ About 90% of songs are prepared in advance; a few are added on the night.
     line list: ok / looks wrong [Tap it again]
 Tap the space bar per word; drag or nudge (±10 ms) a word; shift everything (±100 ms).
 Taps snap to where the voice starts.
+Selected line: edit its words, add a line before or after, delete it, duplicate it (or a range,
+Shift-click) at the play position. The line bar above the words changes the line's length.
 
 ### 4. TV player (full screen)
     current line, filling word by word

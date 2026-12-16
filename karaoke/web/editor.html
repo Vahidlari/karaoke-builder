@@ -36,9 +36,26 @@
 
   <div id="strip" hidden>
     <canvas id="wave"></canvas>
+    <div id="linebar"></div>
     <div id="blocks"></div>
     <div id="playhead"></div>
   </div>
+
+  <div id="line-tools" hidden>
+    <span>Selected line:</span>
+    <button id="line-edit" type="button">Edit words</button>
+    <button id="line-before" type="button">Add line before</button>
+    <button id="line-after" type="button">Add line after</button>
+    <button id="line-copy" type="button" title="Shift-click another line to copy a range">Copy</button>
+    <button id="line-paste" type="button" disabled>Paste at play position</button>
+    <button id="line-delete" type="button">Delete line</button>
+  </div>
+  <form id="line-form" hidden>
+    <label for="line-text" id="line-label">Words</label>
+    <input id="line-text" type="text" dir="auto" autocomplete="off">
+    <button type="submit">OK</button>
+    <button id="line-cancel" type="button">Cancel</button>
+  </form>
 
   <ol id="lines"></ol>
 
@@ -50,6 +67,8 @@
     <h2>Keyboard</h2>
     <dl id="help-list"></dl>
     <p>Drag a word to move it; drag its left or right edge to change its start or end.</p>
+    <p>Drag an end of the line bar above the words to make the whole line longer or shorter.</p>
+    <p>To repeat lines: select one (Shift-click another for a range), Copy, move the play position, Paste.</p>
     <p>Click the waveform to move the play position. Click a line to select it.</p>
     <button id="help-close" type="button">Close</button>
   </div>

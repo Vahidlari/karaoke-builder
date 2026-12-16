@@ -34,7 +34,7 @@ nav { display: flex; gap: 1em; margin-left: auto; }
 #strip {
   position: relative;
   flex: none;
-  height: 11em;
+  height: 12.5em;
   overflow: hidden;
   border-block: 1px solid #3a3f4b;
   direction: ltr;
@@ -66,6 +66,23 @@ nav { display: flex; gap: 1em; margin-left: auto; }
 }
 
 .block.selected { border: 2px solid var(--accent); }
+
+#linebar { position: absolute; inset: auto 0 4em 0; height: 1.4em; pointer-events: none; }
+.block.line { line-height: 1.3em; font-size: 0.85em; color: var(--dim); }
+
+/* The edges that can be dragged. */
+.block::before,
+.block::after {
+  content: "";
+  position: absolute;
+  top: 15%;
+  bottom: 15%;
+  width: 3px;
+  background: var(--accent);
+  cursor: ew-resize;
+}
+.block::before { left: 1px; }
+.block::after { right: 1px; }
 .block.active { background: var(--accent); color: var(--bg); }
 .block.next-tap { border: 2px dashed var(--accent); }
 
@@ -90,6 +107,7 @@ nav { display: flex; gap: 1em; margin-left: auto; }
   cursor: pointer;
 }
 
+#lines li.in-range { background: #1c2030; }
 #lines li.selected { background: #1c2030; outline: 1px solid var(--accent); }
 
 .time { color: var(--dim); font-variant-numeric: tabular-nums; direction: ltr; }
@@ -99,6 +117,10 @@ nav { display: flex; gap: 1em; margin-left: auto; }
 .words span.active { background: var(--accent); color: var(--bg); }
 .words span.next-tap { outline: 2px dashed var(--accent); }
 .problem { color: #ff6b6b; }
+
+#line-tools, #line-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; padding: 0.4em 1em; }
+#line-tools[hidden], #line-form[hidden] { display: none; }
+#line-text { flex: 1; min-width: 14em; font-size: 1.3rem; }
 .state.wrong { border-color: var(--accent); color: var(--accent); }
 
 /* Geeza Pro is installed on the Mac; SF Arabic may not be offered to the browser. */

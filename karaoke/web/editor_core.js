@@ -14,6 +14,8 @@
   const SLOW = 0.75;
   const SPAN = 8;
   const UNDO_LIMIT = 100;
+  const MIN_WORD = 0.05; // no edit squeezes a word below this
+  const WORD = 0.5; // the length a new word gets when there is room
 
   const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 
@@ -171,6 +173,207 @@
     return out;
   }
 
+  // Editing lines. These return { lines, line } (the line to select) or { error }.
+  const makeLine = (words, flagged) => ({ text: words.map((w) => w.text).join(" "), flagged, words });
+  const split = (text) => text.split(/\s+/).filter(Boolean);
+
+  // Share from..to among the texts, longer words getting more.
+  function spread(texts, from, to) {
+    const total = texts.reduce((sum, text) => sum + text.length, 0);
+    let done = 0, start = from;
+    return texts.map((text, i) => {
+      done += text.length;
+      const end = i === texts.length - 1 ? to : from + ((to - from) * done) / total;
+      const word = { text, start, end };
+      start = end;
+      return word;
+    });
+  }
+
+  // For each new text, the index of the old word it keeps, else -1 (longest common subsequence).
+  function matchWords(old, texts) {
+    const table = Array.from({ length: old.length + 1 }, () => new Array(texts.length + 1).fill(0));
+    for (let i = old.length - 1; i >= 0; i--) {
+      for (let j = texts.length - 1; j >= 0; j--) {
+        table[i][j] = old[i] === texts[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
+      }
+    }
+    const kept = new Array(texts.length).fill(-1);
+    for (let i = 0, j = 0; i < old.length && j < texts.length;) {
+      if (old[i] === texts[j]) kept[j++] = i++;
+      else if (table[i + 1][j] >= table[i][j + 1]) i += 1;
+      else j += 1;
+    }
+    return kept;
+  }
+
+  function setLineText(lines, li, text, duration) {
+    const texts = split(text);
+    if (!texts.length) return { error: "A line needs words. Use Delete line to remove it." };
+    const out = copy(lines);
+    const old = out[li].words;
+    if (texts.join(" ") === old.map((w) => w.text).join(" ")) return { lines: out, line: li };
+    if (old.some((w) => w.end <= 0)) {
+      out[li] = makeLine(texts.map((t) => ({ text: t, start: 0, end: 0 })), true);
+      return { lines: out, line: li };
+    }
+    const kept = matchWords(old.map((w) => w.text), texts);
+    const { prevEnd } = neighbours(lines, li, 0);
+    const { nextStart } = neighbours(lines, li, old.length - 1);
+    const words = [];
+    let used = 0; // old words before this index are dealt with
+    for (let j = 0; j < texts.length;) {
+      if (kept[j] >= 0) {
+        words.push(old[kept[j]]);
+        used = kept[j] + 1;
+        j += 1;
+        continue;
+      }
+      let k = j;
+      while (k < texts.length && kept[k] < 0) k += 1;
+      let added = texts.slice(j, k);
+      let upto = k < texts.length ? kept[k] : old.length; // old words used..upto are replaced
+      let from, to;
+      if (upto > used) {
+        from = old[used].start;
+        to = old[upto - 1].end;
+      } else if (used === 0) {
+        to = old[0].start;
+        from = Math.max(Math.min(prevEnd, to), to - added.length * WORD);
+      } else {
+        from = old[used - 1].end;
+        const limit = used < old.length ? old[used].start : Math.min(nextStart, duration > 0 ? duration : Infinity);
+        to = Math.max(from, Math.min(limit, from + added.length * WORD));
+      }
+      // Too little room: share the time of the word before, or of the one after.
+      if (to - from < added.length * MIN_WORD) {
+        if (words.length) {
+          const before = words.pop();
+          added = [before.text, ...added];
+          from = before.start;
+          to = Math.max(to, before.end);
+        } else if (upto < old.length) {
+          added = [...added, old[upto].text];
+          to = old[upto].end;
+          upto += 1;
+          k += 1;
+        }
+      }
+      words.push(...spread(added, from, to));
+      used = upto;
+      j = k;
+    }
+    out[li] = makeLine(words, true);
+    return { lines: out, line: li };
+  }
+
+  // `at` is the index the new line gets.
+  function insertLine(lines, at, text, duration) {
+    const texts = split(text);
+    if (!texts.length) return { error: "Type the words of the new line." };
+    const out = copy(lines);
+    const before = at > 0 ? out[at - 1].words[out[at - 1].words.length - 1] : null;
+    const after = at < out.length ? out[at].words[0] : null;
+    let from = 0, to = 0;
+    if (!(before && before.end <= 0) && !(after && after.end <= 0)) {
+      const low = before ? before.end : 0;
+      const high = after ? after.start : duration > 0 ? duration : Infinity;
+      const want = texts.length * WORD;
+      if (high - low >= texts.length * MIN_WORD) {
+        to = before ? Math.min(high, low + want) : high;
+        from = before ? low : Math.max(low, high - want);
+      } else if (before) {
+        from = (before.start + before.end) / 2;
+        to = Math.max(before.end, high);
+        before.end = from;
+      } else if (after) {
+        from = low;
+        to = (after.start + after.end) / 2;
+        after.start = to;
+      }
+      if (to - from < texts.length * MIN_WORD) {
+        return { error: "No room for a new line here. Move line " + (before ? at : at + 1) + " first." };
+      }
+    }
+    const words = to > 0 ? spread(texts, from, to) : texts.map((t) => ({ text: t, start: 0, end: 0 }));
+    out.splice(at, 0, makeLine(words, true));
+    return { lines: out, line: at };
+  }
+
+  function removeLine(lines, li) {
+    if (lines.length === 1) return { error: "The last line cannot be deleted." };
+    const out = copy(lines);
+    out.splice(li, 1);
+    return { lines: out, line: Math.min(li, out.length - 1) };
+  }
+
+  // Move the start or end of a line; its words stretch in proportion. It stops at the neighbouring lines.
+  function resizeLine(lines, li, edge, dt, duration) {
+    const out = copy(lines);
+    const words = out[li].words;
+    const start = words[0].start, end = words[words.length - 1].end;
+    if (end <= start) return out;
+    const shortest = words.length * MIN_WORD;
+    let from = start, to = end;
+    if (edge === "end") {
+      const { nextStart } = neighbours(lines, li, words.length - 1);
+      const high = Math.max(end, Math.min(nextStart, duration > 0 ? duration : Infinity));
+      to = clamp(end + dt, Math.min(end, start + shortest), high);
+    } else {
+      const { prevEnd } = neighbours(lines, li, 0);
+      from = clamp(start + dt, Math.min(start, prevEnd), Math.max(start, end - shortest));
+    }
+    const scale = (t) => (edge === "end"
+      ? clamp(from + ((t - start) * (to - from)) / (end - start), from, to)
+      : clamp(to - ((end - t) * (to - from)) / (end - start), from, to));
+    for (const word of words) {
+      word.start = scale(word.start);
+      word.end = scale(word.end);
+    }
+    return out;
+  }
+
+  // Lines first..last keep their times; the words around them are shortened so that nothing overlaps.
+  function fit(lines, first, last) {
+    const out = copy(lines);
+    const head = out[first].words, tail = out[last].words;
+    const from = head[0].start, to = tail[tail.length - 1].end;
+    for (let li = 0; li < out.length; li++) {
+      if (li >= first && li <= last) continue;
+      for (const word of out[li].words) {
+        if (word.end <= 0) continue; // not timed yet
+        if (li < first && word.end > from) {
+          if (from - word.start < MIN_WORD) return { error: "No room: move line " + (li + 1) + " first." };
+          word.end = from;
+        } else if (li > last && word.start < to) {
+          if (word.end - to < MIN_WORD) return { error: "No room: move line " + (li + 1) + " first." };
+          word.start = to;
+        }
+      }
+    }
+    return { lines: out, line: first };
+  }
+
+  // Put a copy of the lines `source` at `at` seconds, with the same word timing.
+  function duplicateLines(lines, source, at, duration) {
+    const block = copy(source);
+    const words = block.flatMap((line) => line.words);
+    if (words.some((w) => w.end <= 0)) return { error: "Time the line before duplicating it." };
+    const offset = at - words[0].start;
+    if (duration > 0 && words[words.length - 1].end + offset > duration) {
+      return { error: "The copy would end after the song. Move the play position earlier." };
+    }
+    for (const word of words) {
+      word.start += offset;
+      word.end += offset;
+    }
+    const out = copy(lines);
+    const found = out.findIndex((line) => line.words[0].start >= at);
+    const index = found < 0 ? out.length : found;
+    out.splice(index, 0, ...block);
+    return fit(out, index, index + block.length - 1);
+  }
+
   // Where playback starts for tapping one line again.
   function tapFrom(lines, li) {
     const start = lines[li].words[0].start;
@@ -183,7 +386,7 @@
   function createTapper(lines, { first, last, onsets: list = [], window = SNAP }) {
     const done = copy(lines); // lines that were finished
     const live = copy(lines); // also the line in progress
-    let li = first, wi = 0, previous = null, held = false;
+    let li = first, wi = 0, previous = null, held = false, error = null;
     const skipEmpty = () => {
       while (li <= last && !live[li].words.length) li += 1;
     };
@@ -191,6 +394,7 @@
 
     return {
       get done() { return li > last; },
+      get error() { return error; }, // why a tapped line was not kept
       next: () => (li > last ? null : { line: li, word: wi }),
       down(t) {
         if (li > last || held || (previous !== null && t <= previous)) return false;
@@ -214,7 +418,11 @@
         const word = live[li].words[wi];
         word.end = Math.max(t, word.start);
         live[li].flagged = false;
-        done[li] = copy([live[li]])[0];
+        // One line tapped again may push into its neighbours; the whole song is tapped in order.
+        const fitted = first === last ? fit(live, li, li) : null;
+        if (!fitted) done[li] = copy([live[li]])[0];
+        else if (fitted.error) error = fitted.error;
+        else done.splice(0, done.length, ...fitted.lines);
         held = false;
         li += 1;
         wi = 0;
@@ -349,7 +557,8 @@
 
   globalThis.KaraokeEditor = {
     HOP, SNAP, NUDGE, SHIFT, SLOW, SPAN, HELP, frames, onsets, snap, tapTime, fromSong, neighbours, nudge,
-    drag, shiftAll, toggleFlag, tapFrom, createTapper, problems, nextWrong, toSave, createHistory,
+    drag, shiftAll, toggleFlag, setLineText,
+    insertLine, removeLine, resizeLine, duplicateLines, tapFrom, createTapper, problems, nextWrong, toSave, createHistory,
     keyAction, formatTime, lineWindow, follow, toX,
   };
 })();

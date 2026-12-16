@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 
 from karaoke import library
+from karaoke.lyrics.normalize import normalize_text
 from karaoke.server.app import LOCAL_HOSTS, WEB_DIR
 
 router = APIRouter()
@@ -20,7 +21,7 @@ STATUS_REASONS = {
     "queued": "Waiting to be processed.",
     "processing": "Being processed. Try again when it is ready.",
 }
-WORDS_DIFFER = "The words differ from the song. Reload the page."
+BAD_WORDS = "Every line needs words, and no word may be empty or contain a space."
 CHANGED = "The song changed since this page was loaded. Reload the page."
 
 
@@ -167,14 +168,30 @@ def audio(song_id: str, stem: str):
     return FileResponse(path, media_type=media_type)
 
 
-def _matches(line, sent):
-    """True if `sent` has the same words as the project's line and a true or false flag."""
-    if not (isinstance(sent, dict) and isinstance(sent.get("words"), list)):
-        return False
-    if not isinstance(sent.get("flagged"), bool) or len(sent["words"]) != len(line["words"]):
-        return False
-    return all(isinstance(new, dict) and new.get("text") == old["text"]
-               for old, new in zip(line["words"], sent["words"], strict=True))
+def _clean_lines(sent, language):
+    """The sent lines with their words normalized, or None when they are not usable."""
+    if not sent:
+        return None
+    out = []
+    for line in sent:
+        if not (isinstance(line, dict) and isinstance(line.get("flagged"), bool)
+                and isinstance(line.get("words"), list) and line["words"]):
+            return None
+        words = []
+        for word in line["words"]:
+            if not (isinstance(word, dict) and isinstance(word.get("text"), str)):
+                return None
+            text = normalize_text(word["text"], language)
+            # One word: not empty, and no space or line break left.
+            if text.split() != [text]:
+                return None
+            words.append({"text": text, "start": word.get("start"), "end": word.get("end")})
+        out.append({"flagged": line["flagged"], "words": words})
+    return out
+
+
+def _texts(lines):
+    return [[word["text"] for word in line["words"]] for line in lines]
 
 
 @router.put("/api/editor/songs/{song_id}")
@@ -200,21 +217,21 @@ async def save(song_id: str, request: Request):
         raise HTTPException(409, summary["reason"])
     if sent["version"] != _version(folder):
         raise HTTPException(409, CHANGED)
-    lines = sent["lines"]
-    if len(lines) != len(project["lines"]) or not all(map(_matches, project["lines"], lines)):
-        raise HTTPException(422, WORDS_DIFFER)
+    lines = _clean_lines(sent["lines"], project["language"])
+    if lines is None:
+        raise HTTPException(422, BAD_WORDS)
     if problems := timing_problems(lines):
         count = len(problems)
         raise HTTPException(422, f"{problems[0]} ({count} timing problem{'s' if count > 1 else ''})")
+    try:
+        saved = library.replace_lines(project, lines) | {"reviewed": True, "status": "ready"}
+    except library.ProjectError as error:
+        raise HTTPException(422, BAD_WORDS) from error
+    original = path.read_bytes()
     automatic = folder / "project.auto.json"
     if not automatic.exists():
-        automatic.write_bytes(path.read_bytes())
-    timed = [
-        {"flagged": new["flagged"],
-         "words": [{"text": w["text"], "start": w["start"], "end": w["end"], "score": kept["score"]}
-                   for w, kept in zip(new["words"], old["words"], strict=True)]}
-        for old, new in zip(project["lines"], lines, strict=True)
-    ]
-    saved = library.update_timings(project, timed, force=True) | {"reviewed": True, "status": "ready"}
+        automatic.write_bytes(original)
+    if _texts(saved["lines"]) != _texts(project["lines"]):
+        (folder / "project.previous.json").write_bytes(original)
     library.write(path, saved)
-    return {"version": _version(folder), "status": "ready", "reviewed": True}
+    return {"version": _version(folder), "status": "ready", "reviewed": True, "words": _texts(saved["lines"])}

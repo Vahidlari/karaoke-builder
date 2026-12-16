@@ -2,7 +2,7 @@
 (function () {
   const { getJSON, el } = globalThis.KaraokeCommon;
   const E = globalThis.KaraokeEditor;
-  const EDGE = 6; // pixels at each end of a word block that change its start or end
+  const EDGE = 10; // pixels at each end of a block that change its start or end
   const $ = (id) => document.getElementById(id);
   const audio = $("audio");
   const id = decodeURIComponent(location.pathname.split("/").pop());
@@ -21,6 +21,9 @@
   let grab = null; // the word being dragged
   let dirty = false;
   let problems = [];
+  let rangeEnd = null; // the other end of a Shift-clicked range of lines
+  let clipboard = null; // copied lines
+  let form = null; // what the text field is for
   let rows = [];
   let marked = [];
   const history = E.createHistory();
@@ -39,6 +42,8 @@
   }
 
   function goToLine(li, seek) {
+    closeForm();
+    rangeEnd = null;
     select(li, 0);
     stopAt = null;
     frameLine();
@@ -50,6 +55,8 @@
   // Every change to the times goes through here.
   function apply(next, before = lines) {
     if (JSON.stringify(next) === JSON.stringify(before)) return;
+    closeForm();
+    rangeEnd = null;
     history.push(before);
     lines = next;
     dirty = true;
@@ -68,8 +75,9 @@
         const span = el("span", {}, [word.text]);
         span.classList.toggle("selected", li === sel.line && wi === sel.word);
         span.classList.toggle("next-tap", Boolean(next && next.line === li && next.word === wi));
-        span.addEventListener("click", () => {
+        span.addEventListener("click", (event) => {
           if (tapper) return;
+          if (event.shiftKey) return selectRange(li);
           goToLine(li, true);
           sel.word = wi;
           render();
@@ -99,8 +107,14 @@
         again,
       ]);
       item.classList.toggle("selected", li === sel.line);
+      const [first, last] = range();
+      item.classList.toggle("in-range", li >= first && li <= last);
+      // Shift-click picks a range of lines, not text.
+      item.addEventListener("mousedown", (event) => { if (event.shiftKey) event.preventDefault(); });
       item.addEventListener("click", (event) => {
-        if (!tapper && !event.target.closest("button, .words span")) goToLine(li, true);
+        if (tapper || event.target.closest("button, .words span")) return;
+        if (event.shiftKey) selectRange(li);
+        else goToLine(li, true);
       });
       return { item, words };
     });
@@ -129,7 +143,22 @@
       });
     });
     $("blocks").replaceChildren(...blocks);
+    renderLineBar(current);
     drawWave();
+  }
+
+  function renderLineBar(current) {
+    const words = current[sel.line].words;
+    const start = words[0].start, end = words[words.length - 1].end;
+    if (tapper || end <= 0) {
+      $("linebar").replaceChildren();
+      return;
+    }
+    const bar = el("div", { class: "block line" }, ["line " + (sel.line + 1)]);
+    bar.style.setProperty("--x", E.toX(start, view) + "%");
+    bar.style.setProperty("--w", ((end - start) / view.span) * 100 + "%");
+    bar.addEventListener("pointerdown", (event) => startDrag(event, bar, sel.line, null));
+    $("linebar").replaceChildren(bar);
   }
 
   function drawWave() {
@@ -216,6 +245,8 @@
   function startTapping(first, last) {
     if (document.activeElement) document.activeElement.blur(); // Space must not also click a button
     stopAt = null;
+    closeForm();
+    rangeEnd = null;
     tapper = E.createTapper(lines, { first, last, onsets: $("snap").checked ? onsets : [] });
     if (tapper.done) {
       tapper = null;
@@ -232,11 +263,13 @@
   // Finished lines are kept; an unfinished line keeps its old times.
   function stopTapping() {
     const result = tapper.result();
+    const error = tapper.error;
     tapper = null;
     audio.pause();
     banner();
     apply(result);
     render();
+    if (error) say(error);
   }
 
   function tap(event, down) {
@@ -255,11 +288,13 @@
     if (tapper || event.button !== 0) return;
     event.preventDefault();
     const box = block.getBoundingClientRect();
+    const edge = Math.min(EDGE, box.width / 3); // a narrow block can still be moved
     let part = "move";
-    if (event.clientX - box.left <= EDGE) part = "start";
-    else if (box.right - event.clientX <= EDGE) part = "end";
+    if (event.clientX - box.left <= edge) part = "start";
+    else if (box.right - event.clientX <= edge) part = "end";
+    if (wi === null && part === "move") return; // the line bar only changes the line's length
     grab = { li, wi, part, x: event.clientX, before: lines, moved: false };
-    select(li, wi);
+    if (wi !== null) select(li, wi);
     // The strip keeps the pointer, because the blocks are redrawn while dragging.
     $("strip").setPointerCapture(event.pointerId);
     render();
@@ -271,7 +306,9 @@
     if (!grab.moved && Math.abs(dx) < 2) return;
     grab.moved = true;
     const seconds = (dx / $("strip").clientWidth) * view.span;
-    lines = E.drag(grab.before, grab.li, grab.wi, grab.part, seconds, duration);
+    lines = grab.wi === null
+      ? E.resizeLine(grab.before, grab.li, grab.part, seconds, duration)
+      : E.drag(grab.before, grab.li, grab.wi, grab.part, seconds, duration);
     renderStrip();
   });
 
@@ -300,7 +337,10 @@
       say("Nothing to undo.");
       return;
     }
+    closeForm();
+    rangeEnd = null;
     lines = previous;
+    select(sel.line, sel.word);
     dirty = true;
     $("play-song").hidden = true;
     say("Undone. Not saved yet.");
@@ -311,6 +351,70 @@
     const on = audio.playbackRate === 1;
     audio.defaultPlaybackRate = audio.playbackRate = on ? E.SLOW : 1;
     $("slow").setAttribute("aria-pressed", String(on));
+  }
+
+  function range() {
+    const other = rangeEnd === null ? sel.line : rangeEnd;
+    return [Math.min(sel.line, other), Math.max(sel.line, other)];
+  }
+
+  function selectRange(li) {
+    closeForm();
+    rangeEnd = li;
+    render();
+  }
+
+  // Show what an edit of the lines gave: the new lines, or why it was refused.
+  function edit(result) {
+    if (result.error) {
+      say(result.error);
+      return false;
+    }
+    sel = { line: result.line, word: 0 };
+    apply(result.lines);
+    frameLine();
+    render();
+    return true;
+  }
+
+  function openForm(mode) {
+    const at = mode === "after" ? sel.line + 1 : sel.line;
+    form = { mode, at };
+    $("line-label").textContent = mode === "edit" ? "Words of line " + (at + 1) : "Words of the new line";
+    $("line-text").value = mode === "edit" ? lines[at].words.map((w) => w.text).join(" ") : "";
+    $("line-text").setAttribute("lang", song.language);
+    $("line-form").hidden = false;
+    $("line-text").focus();
+  }
+
+  function closeForm() {
+    if (!form) return;
+    form = null;
+    $("line-form").hidden = true;
+    $("line-text").blur();
+  }
+
+  function submitForm(event) {
+    event.preventDefault();
+    if (!form) return;
+    const { mode, at } = form;
+    const text = $("line-text").value;
+    const done = edit(mode === "edit" ? E.setLineText(lines, at, text, duration)
+      : E.insertLine(lines, at, text, duration));
+    if (!done) return;
+    closeForm();
+    if (mode !== "edit") say("Line added. Press T to tap it. Not saved yet.");
+  }
+
+  function copyLines() {
+    const [first, last] = range();
+    clipboard = JSON.parse(JSON.stringify(lines.slice(first, last + 1)));
+    $("line-paste").disabled = false;
+    say((last > first ? (last - first + 1) + " lines" : "Line") + " copied. Move the play position, then Paste.");
+  }
+
+  function pasteLines() {
+    if (clipboard) edit(E.duplicateLines(lines, clipboard, audio.currentTime, duration));
   }
 
   async function save() {
@@ -336,6 +440,14 @@
       }
       version = answer.version;
       dirty = lines !== sent;
+      if (!dirty) {
+        // The server normalizes the words; show what it stored.
+        lines.forEach((line, li) => {
+          line.words.forEach((word, wi) => { word.text = answer.words[li][wi]; });
+          line.text = answer.words[li].join(" ");
+        });
+        render();
+      }
       say(dirty ? "Saved. Changes made since are not saved yet." : "Saved. The song is marked fixed.");
       $("play-song").hidden = false;
     } catch (error) {
@@ -385,6 +497,11 @@
   };
 
   function onKeyDown(event) {
+    // Typing the words of a line is not a shortcut.
+    if (event.target.id === "line-text") {
+      if (event.key === "Escape") closeForm();
+      return;
+    }
     const action = E.keyAction(event);
     if (!action || !song) return;
     // Enter on a focused button or link does what that control does.
@@ -407,7 +524,7 @@
   }
 
   function onKeyUp(event) {
-    if (event.key !== " ") return;
+    if (event.key !== " " || event.target.id === "line-text") return;
     event.preventDefault();
     if (tapper) tap(event, false);
   }
@@ -469,6 +586,7 @@
     $("lines").setAttribute("dir", song.dir);
     $("play-song").setAttribute("href", "/player/" + encodeURIComponent(id) + "?mode=words");
     $("tools").hidden = false;
+    $("line-tools").hidden = false;
     $("strip").hidden = false;
     $("play-song").hidden = !song.reviewed;
 
@@ -491,6 +609,14 @@
     button("shift-up", ACTIONS.shiftLater);
     button("undo", undo);
     button("save", save);
+    button("line-edit", () => openForm("edit"));
+    button("line-before", () => openForm("before"));
+    button("line-after", () => openForm("after"));
+    button("line-copy", copyLines);
+    button("line-paste", pasteLines);
+    button("line-delete", () => edit(E.removeLine(lines, sel.line)));
+    button("line-cancel", closeForm);
+    $("line-form").addEventListener("submit", submitForm);
     $("snap").addEventListener("change", () => $("snap").blur());
 
     document.addEventListener("keydown", onKeyDown);

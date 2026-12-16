@@ -15,9 +15,10 @@ Songs are played on 2026-12-24. Feature freeze 2026-12-21.
 | 12-17 | S1 |
 | 12-18 | S2 |
 | 12-20 | S3, S4 |
+| 12-19 | S7 |
 | 12-21 | S5, S6 |
 
-Cut first: S6, then S5. S1–S4 are the usable product.
+Cut first: S6, then S5. S1–S4 are the usable product. S7 is built before S5 and S6.
 
 ## Traced facts
 Re-verify before relying on one. If false: STOP and report.
@@ -69,6 +70,7 @@ Rejected: needing a GPU session to develop or test screens.
 | S2 | W2 | S1 | `karaoke/server/{__init__,app,routes_player}.py`, `karaoke/web/{common,player}*`, `Karaoke.command`, their tests | `verify.sh S2` passes |
 | S3 | W3 | S2 | `karaoke/download.py`, `karaoke/lyrics/lrclib.py`, `karaoke/server/{jobs,routes_songs}.py`, `karaoke/web/songs*`, their tests | `verify.sh S3` passes |
 | S4 | W3 | S2 | `karaoke/server/routes_editor.py`, `karaoke/web/editor*`, their tests | `verify.sh S4` passes |
+| S7 | W4 | S4 | `karaoke/library.py`, `karaoke/server/routes_editor.py`, `karaoke/web/editor*`, their tests, `docs/design/ux-spec.md` | `verify.sh S7` passes |
 | S5 | W4 | S3, S4 | `karaoke/engine/refine.py`, `karaoke/web/player*`, their tests | `verify.sh S5` passes |
 | S6 | W5 | S5 | `karaoke/server/routes_phone.py`, `karaoke/web/phone*`, `karaoke/web/player*`, their tests | `verify.sh S6` passes |
 
@@ -150,6 +152,18 @@ S3 and S4 may run in parallel. If S5 is cut, S6 depends on S4. Every step also o
 - [ ] A song with no stems can be timed and played.
 **Verification.** `scripts/verify.sh S4`.
 **Human check.** Fix one whole song with a stopwatch.
+
+## Step S7 — Lyric and line editing
+**Goal.** Change the words and line lengths of a fixed song without losing its timing.
+**In scope.** Edit words, add, delete, duplicate and resize lines, visible drag handles.
+**Out of scope.** Shift from here on, split, merge, any reprocessing.
+**Mandatory reading.** UX screen 3; `plans/S7/plan.md`.
+**Acceptance.**
+- [ ] Unchanged words keep their times after a line's words are edited.
+- [ ] Added, deleted, duplicated and resized lines save without overlaps.
+- [ ] A save that changes words leaves the previous file in `project.previous.json`.
+**Verification.** `scripts/verify.sh S7`.
+**Human check.** Edit a copy of a fixed Persian song and play it.
 
 ## Step S5 — Refinement and countdown
 **Goal.** Better automatic timing, and singers know when to come in.

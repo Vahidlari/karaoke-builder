@@ -1,6 +1,7 @@
 """Song library: data folders and the project.json model."""
 
 import copy
+import difflib
 import json
 import math
 import os
@@ -154,6 +155,37 @@ def update_timings(project, timed_lines, force=False):
         line["start"] = min((w["start"] for w in line["words"]), default=0.0)
         line["end"] = max((w["end"] for w in line["words"]), default=0.0)
         line["flagged"] = bool(timed["flagged"])
+    errors = validate(out)
+    if errors:
+        raise ProjectError("; ".join(errors))
+    return out
+
+
+def replace_lines(project, new_lines):
+    """Return a copy of the project with `new_lines`, whose words and line count may differ.
+
+    Each new line has `flagged` and `words` with text, start and end. A word that was already there
+    keeps its score; a new one gets 0.0.
+    """
+    old = [word for line in project["lines"] for word in line["words"]]
+    new = [word for line in new_lines for word in line["words"]]
+    matcher = difflib.SequenceMatcher(a=[w["text"] for w in old], b=[w["text"] for w in new], autojunk=False)
+    scores = [0.0] * len(new)
+    for a, b, size in matcher.get_matching_blocks():
+        scores[b:b + size] = [w["score"] for w in old[a:a + size]]
+    scores = iter(scores)
+    out = copy.deepcopy(project)
+    out["lines"] = []
+    for line in new_lines:
+        words = [{"text": w["text"], "start": w["start"], "end": w["end"], "score": next(scores)}
+                 for w in line["words"]]
+        out["lines"].append({
+            "text": " ".join(w["text"] for w in words),
+            "start": min((w["start"] for w in words), default=0.0),
+            "end": max((w["end"] for w in words), default=0.0),
+            "flagged": bool(line["flagged"]),
+            "words": words,
+        })
     errors = validate(out)
     if errors:
         raise ProjectError("; ".join(errors))

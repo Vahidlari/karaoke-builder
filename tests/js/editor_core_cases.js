@@ -104,22 +104,31 @@ test("tapper: re-tapping a line leaves other lines unchanged", () => {
   const before = song();
   const kept = snapshot(before);
   const t = tapper(before, 1, 1);
-  t.down(1.7); // overlaps the line before
+  t.down(2.5);
   t.down(3.6);
-  t.up(6.3); // and the line after
+  t.up(5);
   const after = t.result();
   eq([after[0], after[2]], [before[0], before[2]]);
   eq(snapshot(before), kept);
-  eq(times(after)[1], [[1.7, 3.6], [3.6, 6.3]]);
+  eq(times(after)[1], [[2.5, 3.6], [3.6, 5]]);
 });
-test("tapper: an overlap with the line before is reported, not fixed", () => {
+test("tapper: one line tapped into its neighbours shortens them", () => {
   const t = tapper(song(), 1, 1);
   t.down(1.7);
   t.down(3.6);
+  t.up(6.3);
+  eq(t.error, null);
+  eq(times(t.result()), [[[1, 1.5], [1.6, 1.7]], [[1.7, 3.6], [3.6, 6.3]], [[6.3, 6.5], [7, 8]]]);
+  eq(E().problems(t.result(), 10), []);
+});
+test("tapper: a line that covers a neighbouring word is not kept", () => {
+  const t = tapper(song(), 1, 1);
+  t.down(1.2);
+  t.down(3.6);
   t.up(4);
-  const found = E().problems(t.result(), 10);
-  eq(found.map((p) => [p.line, p.word, p.kind]), [[1, 0, "overlap"]]);
-  eq(times(t.result())[0], [[1, 1.5], [1.6, 2]]);
+  ok(t.done);
+  eq(t.error, "No room: move line 1 first.");
+  eq(times(t.result()), times(song()));
 });
 test("tapper: a release on a middle word is ignored", () => {
   const t = tapper(song(), 1, 1);
@@ -364,6 +373,101 @@ test("view: lineWindow, follow and toX", () => {
   eq(E().follow(view, 19), { start: 17.5, span: 10 });
   eq(E().follow(view, 1), { start: 0, span: 10 });
   eq([E().toX(10, view), E().toX(15, view)], [0, 50]);
+});
+
+const texts = (lines) => lines.map((l) => l.text);
+
+test("text: unchanged words keep their times, a replaced word takes its slot", () => {
+  const got = E().setLineText(make([[[1, 2], [2, 3], [3, 4]]]), 0, "w00 new w02", 10).lines[0];
+  eq([got.text, got.flagged], ["w00 new w02", true]);
+  eq(times([got]), [[[1, 2], [2, 3], [3, 4]]]);
+});
+test("text: the same words change nothing", () => {
+  eq(E().setLineText(song(), 1, " w10  w11 ", 10).lines[1].flagged, true);
+  const plain = make([[[1, 2]]]);
+  eq(E().setLineText(plain, 0, "w00", 10).lines, plain);
+});
+test("text: an added word uses the gap", () => {
+  const got = E().setLineText(make([[[1, 2], [3, 4]]]), 0, "w00 mid w01", 10).lines;
+  eq(times(got), [[[1, 2], [2, 2.5], [3, 4]]]);
+});
+test("text: with no gap an added word shares its neighbour's time", () => {
+  const before = make([[[0, 2], [2, 3]]]);
+  for (const text of ["w00 abc w01", "abc w00 w01"]) {
+    const got = E().setLineText(before, 0, text, 3).lines;
+    eq(E().problems(got, 3), []);
+    ok(got[0].words.every((w) => w.end - w.start >= 0.05), text);
+    eq([got[0].words[0].start, got[0].words[2].end], [0, 3]);
+  }
+});
+test("text: a removed word leaves its time empty, no words is refused", () => {
+  eq(times(E().setLineText(make([[[1, 2], [2, 3], [3, 4]]]), 0, "w00 w02", 10).lines), [[[1, 2], [3, 4]]]);
+  ok(E().setLineText(song(), 0, "  ", 10).error);
+});
+
+test("add line: in a gap, before the first and after the last", () => {
+  const middle = E().insertLine(song(), 1, "abc", 20);
+  eq([middle.line, texts(middle.lines)[1], times(middle.lines)[1]], [1, "abc", [[2, 2.5]]]);
+  eq(times(E().insertLine(song(), 0, "abc", 20).lines)[0], [[0.5, 1]]);
+  eq(times(E().insertLine(song(), 3, "abc", 20).lines)[3], [[8, 8.5]]);
+  eq(E().problems(middle.lines, 20), []);
+});
+test("add line: with no gap it borrows from the word before", () => {
+  const got = E().insertLine(make([[[1, 2]], [[2, 3]]]), 1, "abc", 10);
+  eq(times(got.lines), [[[1, 1.5]], [[1.5, 2]], [[2, 3]]]);
+});
+test("add line: no room at all is refused", () => {
+  eq(E().insertLine(make([[[1, 1.06]], [[1.06, 2]]]), 1, "abc def", 10).error,
+     "No room for a new line here. Move line 1 first.");
+});
+test("delete line: removes it, never the last one", () => {
+  eq(texts(E().removeLine(song(), 1).lines), ["w00 w01", "w20 w21"]);
+  ok(E().removeLine(make([[[1, 2]]]), 0).error);
+});
+test("line length: words stretch in proportion and stop at the neighbours", () => {
+  eq(times(E().resizeLine(song(), 1, "end", 1, 20))[1], [[3, 3.8], [3.8, 5]]);
+  const earlier = E().resizeLine(song(), 1, "start", -0.5, 20)[1].words;
+  near(earlier[0].start, 2.5);
+  near(earlier[0].end, 3.1);
+  eq([earlier[1].start, earlier[1].end], [earlier[0].end, 4]);
+  eq(E().resizeLine(song(), 1, "end", 100, 20)[1].words[1].end, 6);
+  eq(E().resizeLine(song(), 1, "start", -100, 20)[1].words[0].start, 2);
+  near(E().resizeLine(song(), 1, "end", -100, 20)[1].words[1].end, 3.1);
+});
+test("duplicate: a range keeps its word timing at the new place", () => {
+  const got = E().duplicateLines(song(), song().slice(0, 2), 10, 20);
+  eq(got.line, 3);
+  eq(texts(got.lines).slice(3), ["w00 w01", "w10 w11"]);
+  eq(times(got.lines).slice(3), [[[10, 10.5], [10.6, 11]], [[12, 12.4], [12.4, 13]]]);
+  eq(E().problems(got.lines, 20), []);
+});
+test("duplicate: neighbours are shortened, a covered word or the song's end is refused", () => {
+  const before = make([[[1, 2]], [[2, 6]]]);
+  eq(times(E().duplicateLines(before, [before[0]], 3, 20).lines), [[[1, 2]], [[2, 3]], [[3, 4]]]);
+  ok(E().duplicateLines(song(), [song()[0]], 3, 20).error);
+  ok(E().duplicateLines(song(), [song()[0]], 19.5, 20).error);
+});
+test("line edits: seeded random edits never create a problem", () => {
+  const random = mulberry32(7);
+  const pick = (n) => Math.floor(random() * n);
+  let lines = song();
+  let applied = 0;
+  for (let i = 0; i < 400; i++) {
+    const li = pick(lines.length), kind = pick(5);
+    const text = ["a", "bb ccc", "d e f g", lines[li].text + " z", "y " + lines[li].text][pick(5)];
+    let got;
+    if (kind === 0) got = E().setLineText(lines, li, text, 200);
+    else if (kind === 1) got = E().insertLine(lines, pick(lines.length + 1), text, 200);
+    else if (kind === 2) got = E().removeLine(lines, li);
+    else if (kind === 3) got = { lines: E().resizeLine(lines, li, ["start", "end"][pick(2)], (random() - 0.5) * 4, 200) };
+    else got = E().duplicateLines(lines, lines.slice(li, li + 1 + pick(2)), random() * 190, 200);
+    if (got.error) continue;
+    lines = got.lines;
+    applied += 1;
+    eq([i, E().problems(lines, 200)], [i, []]);
+    ok(lines.every((l) => l.words.length && l.text === l.words.map((w) => w.text).join(" ")), "text at " + i);
+  }
+  ok(applied > 100, "edits applied: " + applied);
 });
 
 function run() {

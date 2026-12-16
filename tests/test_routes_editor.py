@@ -185,7 +185,8 @@ def test_save(client):
     payload["lines"][0]["flagged"] = False
     response = put(client, "a", payload)
     assert response.status_code == 200, response.text
-    assert response.json() == {"version": digest(path), "status": "ready", "reviewed": True}
+    assert response.json() == {"version": digest(path), "status": "ready", "reviewed": True,
+                               "words": [["one", "two"], ["three"]]}
     saved = library.read(path)
     assert saved["reviewed"] is True and saved["status"] == "ready" and saved["extra"] == {"kept": 1}
     assert saved["lines"][0]["words"][0] == {"text": "one", "start": 0.25, "end": 0.75, "score": 0.25}
@@ -206,14 +207,17 @@ def changed(payload, change):
 
 @pytest.mark.parametrize(("code", "change"), [
     (422, lambda p: p["lines"][1]["words"][0].update(start=1.0)),
-    (422, lambda p: p["lines"][0]["words"][0].update(text="other")),
-    (422, lambda p: p["lines"][0]["words"].pop()),
-    (422, lambda p: p["lines"].pop()),
+    (422, lambda p: p["lines"][0]["words"][0].update(text="two words")),
+    (422, lambda p: p["lines"][0]["words"][0].update(text="")),
+    (422, lambda p: p["lines"][0]["words"][0].update(text=3)),
+    (422, lambda p: p["lines"][1]["words"].pop()),
+    (422, lambda p: p.update(lines=[])),
     (422, lambda p: p["lines"][0].update(flagged="no")),
     (422, lambda p: p.update(lines="no")),
     (422, lambda p: p.pop("version")),
     (409, lambda p: p.update(version="0" * 64)),
-], ids=["overlap", "other word", "one word fewer", "one line fewer", "flag", "lines", "version", "stale"])
+], ids=["overlap", "two words in one", "empty word", "not text", "empty line", "no lines", "flag", "lines",
+        "version", "stale"])
 def test_refused_saves_change_nothing(client, code, change):
     folder = make_song("a")
     before = (folder / "project.json").read_bytes()
@@ -222,6 +226,42 @@ def test_refused_saves_change_nothing(client, code, change):
     assert response.json()["detail"]
     assert (folder / "project.json").read_bytes() == before
     assert not (folder / "project.auto.json").exists()
+
+
+def test_save_changed_words_and_lines(client):
+    folder = make_song("a")
+    path = folder / "project.json"
+    original = path.read_bytes()
+    payload = body(client, "a")
+    payload["lines"][0]["words"][1]["text"] = "new"
+    payload["lines"].append({"flagged": True, "words": [{"text": "added", "start": 5.0, "end": 6.0}]})
+    response = put(client, "a", payload)
+    assert response.status_code == 200, response.text
+    assert response.json()["words"] == [["one", "new"], ["three"], ["added"]]
+    saved = library.read(path)
+    assert [line["text"] for line in saved["lines"]] == ["one new", "three", "added"]
+    assert [w["score"] for line in saved["lines"] for w in line["words"]] == [0.25, 0.0, 0.25, 0.0]
+    assert (saved["lines"][2]["start"], saved["lines"][2]["end"]) == (5.0, 6.0)
+    assert (folder / "project.previous.json").read_bytes() == original
+
+    # A save that only moves times keeps the backup of the last change of words.
+    payload = body(client, "a")
+    del payload["lines"][2]["words"][0]["end"]
+    payload["lines"][2]["words"][0]["end"] = 7.0
+    assert put(client, "a", payload).status_code == 200
+    assert (folder / "project.previous.json").read_bytes() == original
+
+    payload = body(client, "a")
+    del payload["lines"][0]
+    assert put(client, "a", payload).status_code == 200
+    assert [line["text"] for line in library.read(path)["lines"]] == ["three", "added"]
+
+
+def test_saved_words_are_normalized(client):
+    make_song("a", language="fa", words=(("سلام",),))
+    payload = body(client, "a")
+    payload["lines"][0]["words"][0]["text"] = "كتاب"  # Arabic kaf
+    assert put(client, "a", payload).json()["words"] == [["کتاب"]]
 
 
 @pytest.mark.parametrize("status", ["processing", "needs_lyrics", "queued"])
