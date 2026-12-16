@@ -139,7 +139,7 @@
     current.forEach((line, li) => {
       line.words.forEach((word, wi) => {
         if (word.end <= 0 || word.end < view.start || word.start > view.start + view.span) return;
-        const block = el("div", { class: "block", dir: "auto", lang: song.language }, [word.text]);
+        const block = el("div", { class: "block", dir: textDirection() || "auto", lang: song.language }, [word.text]);
         block.style.setProperty("--x", E.toX(word.start, view) + "%");
         block.style.setProperty("--w", ((word.end - word.start) / view.span) * 100 + "%");
         block.classList.toggle("selected", li === sel.line && wi === sel.word);
@@ -469,6 +469,23 @@
     }
   }
 
+  // "" is automatic: the list follows the language, a word or the text field its own letters.
+  const textDirection = () => $("text-direction").value;
+
+  function showDirection() {
+    $("lines").setAttribute("dir", textDirection() || (song.language === "fa" ? "rtl" : "ltr"));
+    $("line-text").setAttribute("dir", textDirection() || "auto");
+  }
+
+  function changeDirection() {
+    $("text-direction").blur(); // the arrow keys and Space are shortcuts again
+    showDirection();
+    dirty = true;
+    $("play-song").hidden = true;
+    say("Not saved yet.");
+    render();
+  }
+
   async function save() {
     if (tapper) return;
     problems = E.problems(lines, duration);
@@ -478,12 +495,13 @@
       return;
     }
     const sent = lines;
+    const direction = textDirection();
     say("Saving…");
     try {
       const response = await fetch(api, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ version, ...E.toSave(sent) }),
+        body: JSON.stringify({ version, direction: direction || null, ...E.toSave(sent) }),
       });
       const answer = await response.json();
       if (!response.ok) {
@@ -491,7 +509,7 @@
         return;
       }
       version = answer.version;
-      dirty = lines !== sent;
+      dirty = lines !== sent || textDirection() !== direction;
       if (!dirty) {
         // The server normalizes the words; show what it stored.
         lines.forEach((line, li) => {
@@ -635,7 +653,8 @@
     }
     lines = E.fromSong(song);
     version = song.version;
-    $("lines").setAttribute("dir", song.dir);
+    $("text-direction").value = song.direction || "";
+    showDirection();
     $("play-song").setAttribute("href", "/player/" + encodeURIComponent(id) + "?mode=words");
     $("tools").hidden = false;
     $("line-tools").hidden = false;
@@ -671,6 +690,7 @@
     button("line-cancel", closeForm);
     $("line-form").addEventListener("submit", submitForm);
     $("snap").addEventListener("change", () => $("snap").blur());
+    $("text-direction").addEventListener("change", changeDirection);
 
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("keyup", onKeyUp);

@@ -44,6 +44,12 @@ test("fills line by line before the line", () => eq(K().fills(LINE, 0.99, "lines
 test("fills line by line from the start", () => eq(K().fills(LINE, 1, "lines"), [1, 1]));
 
 test("direction per language", () => eq(["fa", "de", "en"].map(K().direction), ["rtl", "ltr", "ltr"]));
+test("a song's own direction wins over its language", () => {
+  const set = {};
+  const el = { setAttribute: (name, value) => { set[name] = value; } };
+  K().applyDirection(el, "fa", "ltr");
+  eq(set, { dir: "ltr", lang: "fa" });
+});
 test("fill side per language", () => eq(["fa", "en"].map(K().fillSide), ["to left", "to right"]));
 
 function fakeElement(tag) {

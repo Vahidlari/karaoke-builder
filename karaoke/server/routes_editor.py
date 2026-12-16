@@ -151,8 +151,10 @@ def song(song_id: str):
         | ({"countdown": line["countdown"]} if "countdown" in line else {})
         for line in (project["lines"] if project else [])
     ]
-    direction = "rtl" if summary["language"] == "fa" else "ltr"
-    return summary | {"dir": direction, "version": version, "audio": audio, "lines": lines}
+    direction = library.text_direction(project) if project else "ltr"
+    chosen = project.get("direction") if project else None
+    return summary | {"dir": direction, "direction": chosen, "version": version, "audio": audio,
+                      "lines": lines}
 
 
 @router.get("/api/editor/songs/{song_id}/audio/{stem}")
@@ -233,6 +235,14 @@ async def save(song_id: str, request: Request):
         saved = library.replace_lines(project, lines) | {"reviewed": True, "status": "ready"}
     except library.ProjectError as error:
         raise HTTPException(422, BAD_WORDS) from error
+    # Absent keeps the choice, null goes back to automatic.
+    if "direction" in sent:
+        if sent["direction"] is None:
+            saved.pop("direction", None)
+        elif sent["direction"] in library.DIRECTIONS:
+            saved["direction"] = sent["direction"]
+        else:
+            raise HTTPException(422, "The text direction must be right to left or left to right.")
     original = path.read_bytes()
     automatic = folder / "project.auto.json"
     if not automatic.exists():

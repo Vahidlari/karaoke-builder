@@ -272,6 +272,26 @@ def test_countdown_choice_is_saved_and_sent_to_the_player(client):
     assert put(client, "a", payload).status_code == 422
 
 
+def test_text_direction_is_saved_and_used_everywhere(client):
+    folder = make_song("a", language="fa", words=(("سلام",),))
+    path = folder / "project.json"
+
+    def shown():
+        return [client.get(url).json()["dir"] for url in ("/api/editor/songs/a", "/api/player/songs/a")]
+
+    assert shown() == ["rtl", "rtl"]
+    assert put(client, "a", body(client, "a") | {"direction": "ltr"}).status_code == 200
+    assert library.read(path)["direction"] == "ltr" and shown() == ["ltr", "ltr"]
+    assert client.get("/api/songs").json()["songs"][0]["dir"] == "ltr"
+    assert put(client, "a", body(client, "a")).status_code == 200  # not sent: kept
+    assert library.read(path)["direction"] == "ltr"
+    before = path.read_bytes()
+    assert put(client, "a", body(client, "a") | {"direction": "up"}).status_code == 422
+    assert path.read_bytes() == before
+    assert put(client, "a", body(client, "a") | {"direction": None}).status_code == 200
+    assert "direction" not in library.read(path) and shown() == ["rtl", "rtl"]
+
+
 def test_saved_words_are_normalized(client):
     make_song("a", language="fa", words=(("سلام",),))
     payload = body(client, "a")

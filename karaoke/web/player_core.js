@@ -164,8 +164,8 @@
     slider.addEventListener("input", () => mixer.setVoice(Number(slider.value)));
   }
 
-  function applyDirection(el, lang) {
-    el.setAttribute("dir", direction(lang));
+  function applyDirection(el, lang, dir = direction(lang)) {
+    el.setAttribute("dir", dir);
     el.setAttribute("lang", lang);
   }
 

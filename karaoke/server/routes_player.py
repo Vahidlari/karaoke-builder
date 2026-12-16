@@ -56,7 +56,7 @@ def _load(folder):
         label = "Ready" if reviewed else "Not fixed yet"
     summary.update(
         title=project["title"], artist=project["artist"], language=project["language"],
-        dir="rtl" if project["language"] == "fa" else "ltr", status=status, reviewed=reviewed,
+        dir=library.text_direction(project), status=status, reviewed=reviewed,
         playable=playable, label=label,
         action=("words" if reviewed else "lines") if playable else None,
     )

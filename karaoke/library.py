@@ -12,6 +12,7 @@ from pathlib import Path
 
 SCHEMA_VERSION = 1
 LANGUAGES = ("fa", "de", "en")
+DIRECTIONS = ("rtl", "ltr")
 STATUSES = ("needs_lyrics", "queued", "processing", "ready", "failed")
 
 
@@ -58,6 +59,11 @@ def new_project(title, artist, language, lines_of_words, status):
     }
 
 
+def text_direction(project):
+    """How the lyrics are written: the song's own choice, else by language."""
+    return project.get("direction") or ("rtl" if project["language"] == "fa" else "ltr")
+
+
 def _is_number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
@@ -84,6 +90,8 @@ def validate(project):
         errors.append(f"status must be one of {STATUSES}")
     if not isinstance(project.get("reviewed"), bool):
         errors.append("reviewed must be true or false")
+    if "direction" in project and project["direction"] not in DIRECTIONS:
+        errors.append(f"direction must be one of {DIRECTIONS}")
     lines = project.get("lines")
     if not isinstance(lines, list):
         return [*errors, "lines must be a list"]

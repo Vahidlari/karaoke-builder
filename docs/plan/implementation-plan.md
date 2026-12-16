@@ -15,7 +15,7 @@ Songs are played on 2026-12-24. Feature freeze 2026-12-21.
 | 12-17 | S1 |
 | 12-18 | S2 |
 | 12-20 | S3, S4 |
-| 12-19 | S7, S8 |
+| 12-19 | S7, S8, S9 |
 | 12-21 | S5, S6 |
 
 Cut first: S6, then S5. S1–S4 are the usable product. S7 is built before S5 and S6.
@@ -72,6 +72,7 @@ Rejected: needing a GPU session to develop or test screens.
 | S4 | W3 | S2 | `karaoke/server/routes_editor.py`, `karaoke/web/editor*`, their tests | `verify.sh S4` passes |
 | S7 | W4 | S4 | `karaoke/library.py`, `karaoke/server/routes_editor.py`, `karaoke/web/editor*`, their tests, `docs/design/ux-spec.md` | `verify.sh S7` passes |
 | S8 | W4 | S7 | `karaoke/library.py`, `karaoke/server/routes_{editor,player}.py`, `karaoke/web/{editor,player}*`, their tests, `.gitignore`, `docs/design/ux-spec.md` | `verify.sh S8` passes |
+| S9 | W4 | S8 | `karaoke/library.py`, `karaoke/server/routes_{editor,player}.py`, `karaoke/web/{editor,player}*`, their tests | `verify.sh S9` passes |
 | S5 | W4 | S3, S4 | `karaoke/engine/refine.py`, `karaoke/web/player*`, their tests | `verify.sh S5` passes |
 | S6 | W5 | S5 | `karaoke/server/routes_phone.py`, `karaoke/web/phone*`, `karaoke/web/player*`, their tests | `verify.sh S6` passes |
 
@@ -177,6 +178,17 @@ S3 and S4 may run in parallel. If S5 is cut, S6 depends on S4. Every step also o
 - [ ] Scrolling stops at both ends of the song.
 **Verification.** `scripts/verify.sh S8`.
 **Human check.** Ring size and timing on the TV; wheel and drag with a real mouse.
+
+## Step S9 — Text direction
+**Goal.** The host can fix how a song's lyrics are written.
+**In scope.** Per-song direction (auto, right to left, left to right) in Fix timing; used there and on the TV.
+**Out of scope.** The direction of the timeline.
+**Mandatory reading.** `plans/S9/plan.md`.
+**Acceptance.**
+- [ ] A saved direction is used by the editor, the player and the song list; auto goes by language.
+- [ ] Any other value is refused.
+**Verification.** `scripts/verify.sh S9`.
+**Human check.** Switch a Persian song and look at it on the TV.
 
 ## Step S5 — Refinement
 **Goal.** Better automatic timing, and singers know when to come in.

@@ -61,7 +61,8 @@ def test_editor_controls():
     assert page.by_id("wave")[0] == "canvas"
     for ident in ("blocks", "lines", "play", "slow", "tap-all", "shift-down", "shift-up", "undo", "save",
                   "help-list", "help-close", "linebar", "line-edit", "line-before", "line-after", "line-copy",
-                  "line-paste", "line-delete", "line-form", "line-text", "line-cancel", "line-countdown"):
+                  "line-paste", "line-delete", "line-form", "line-text", "line-cancel", "line-countdown",
+                  "text-direction"):
         page.by_id(ident)
     assert page.by_id("snap")[1]["type"] == "checkbox"
     assert any("help-button" in a.get("class", "").split() for _, a in page.tags)

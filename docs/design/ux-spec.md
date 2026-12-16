@@ -38,6 +38,7 @@ Taps snap to where the voice starts.
 Selected line: edit its words, add a line before or after, delete it, duplicate it (or a range,
 Shift-click) at the play position. The line bar above the words changes the line's length.
 Wheel, swipe or drag on the waveform scrolls the timeline.
+Text direction: auto (by language), right to left or left to right, saved with the song.
 
 ### 4. TV player (full screen)
     current line, filling word by word

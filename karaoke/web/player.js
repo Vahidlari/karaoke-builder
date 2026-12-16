@@ -56,7 +56,7 @@
         $("go").hidden = true;
         return;
       }
-      core.applyDirection(lyrics, song.language);
+      core.applyDirection(lyrics, song.language, song.dir);
       mode = core.defaultMode(song, new URLSearchParams(location.search).get("mode"));
       const Context = window.AudioContext || window.webkitAudioContext;
       ctx = new Context(); // stays suspended until the viewer presses play
